@@ -252,6 +252,8 @@ function setType(type, btn) {
     b.classList.toggle('active', b === btn);
   });
   render();
+  var wanted=new URLSearchParams(window.location.search).get('app');
+  if(wanted&&state.apps.some(function(a){return a.id===wanted;}))openDetails(wanted);
 }
 function setCategoryByIndex(index) {
   state.category = (state.categories || ['الكل'])[index] || 'الكل';
@@ -326,6 +328,9 @@ function openDetails(id) {
     + '<div class="fact"><b>' + esc(a.downloads || 0) + '</b><span>التحميلات</span></div>'
     + '</div>' + shots
     + '<div id="reviewsBox" style="margin:16px 0"><h3>التقييم والتعليقات</h3><p class="meta">جاري تحميل التقييمات…</p></div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">'
+    + '<button class="details" style="padding:13px;border-radius:15px;font-weight:800" onclick="copyAppLink(\'' + esc(a.id) + '\')">نسخ رابط التطبيق</button>'
+    + '<button class="details" style="padding:13px;border-radius:15px;font-weight:800" onclick="shareApp(\'' + esc(a.id) + '\')">مشاركة التطبيق</button></div>'
     + '<button class="download full" ' + (a.hasDownload ? '' : 'disabled') + ' onclick="downloadApp(\'' + esc(a.id) + '\')">'
     + (a.hasDownload ? 'تحميل الآن' : 'رابط التحميل قريباً') + '</button>';
   $('modal').classList.add('open');
@@ -497,6 +502,25 @@ function submitReview(appId) {
 
 function openLightbox(src){$('lightboxImg').src=src;$('lightbox').classList.add('open');}
 function closeLightbox(){$('lightbox').classList.remove('open');}
+
+function appLink(id){return window.location.origin+window.location.pathname+'?app='+encodeURIComponent(id);}
+function copyAppLink(id){
+  var link=appLink(id);
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(function(){toast('تم نسخ رابط التطبيق.');},function(){fallbackCopy(link);});}
+  else fallbackCopy(link);
+}
+function fallbackCopy(text){
+  var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('تم نسخ رابط التطبيق.');}catch(e){window.prompt('انسخ رابط التطبيق:',text);}
+  document.body.removeChild(ta);
+}
+function shareApp(id){
+  var a=state.apps.filter(function(x){return x.id===id;})[0];
+  var data={title:a?a.name:'متجر التميز',text:a?a.name+' — من متجر التميز':'متجر التميز',url:appLink(id)};
+  if(navigator.share){navigator.share(data).catch(function(){});}
+  else copyAppLink(id);
+}
 </script>
 </body>
 </html>
