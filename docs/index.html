@@ -70,7 +70,10 @@
   <div class="wrap">
     <div class="topbar">
       <strong id="miniName">متجر التميز</strong>
-      <button class="theme" onclick="toggleTheme()" id="themeBtn">الوضع الداكن</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="theme" onclick="openAuth('login')" id="authBtn">تسجيل الدخول</button>
+        <button class="theme" onclick="toggleTheme()" id="themeBtn">الوضع الداكن</button>
+      </div>
     </div>
     <div class="hero">
       <div class="logo" id="logo">ت</div>
@@ -111,6 +114,21 @@
 
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="sheet" id="modalBody"></div>
+</div>
+
+<div class="modal" id="authModal" onclick="if(event.target===this)closeAuth()">
+  <div class="sheet" style="max-width:460px">
+    <button class="close" onclick="closeAuth()" aria-label="إغلاق">×</button>
+    <h2 id="authTitle" style="margin-top:0">تسجيل الدخول</h2>
+    <div id="authNameRow" style="display:none;margin-bottom:10px"><input id="authName" placeholder="الاسم"></div>
+    <div style="margin-bottom:10px"><input id="authEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email"></div>
+    <div style="margin-bottom:12px"><input id="authPassword" type="password" placeholder="كلمة المرور" autocomplete="current-password"></div>
+    <button class="download full" id="authSubmit" onclick="submitAuth()">دخول</button>
+    <p class="meta" style="text-align:center;margin-top:12px">
+      <a href="#" id="authSwitch" onclick="switchAuth(event)" style="color:var(--accent);font-weight:800">إنشاء حساب جديد</a>
+    </p>
+    <p class="meta">إذا سجلت دخولك ببريد الأدمن، حتفتح ليك لوحة التحكم بعد تأكيد حساب Google.</p>
+  </div>
 </div>
 <div id="toast"></div>
 
@@ -315,6 +333,69 @@ jsonp({}, function (data) {
   }, function (err) {
     $('notice').textContent = 'تعذّر تحميل المتجر حالياً. جرّب تحديث الصفحة بعد قليل.';
   });
+
+var ADMIN_EMAIL = 'md.ebram673@gmail.com';
+var ADMIN_URL = 'https://script.google.com/macros/s/AKfycbyEo8A5CQMuf74VFKTGpMPK5VQB6_gh90uy4tjnjA1bLdowcABTHE-Is9cS2OXdLVlSug/exec';
+var authMode = 'login';
+function openAuth(mode) {
+  var user = null;
+  try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
+  if (user && mode === 'login') {
+    if (confirm('مسجل دخولك باسم ' + user.name + '. تسجيل الخروج؟')) {
+      localStorage.removeItem('altamayuz-user'); updateAuthBtn(); toast('تم تسجيل الخروج.');
+    }
+    return;
+  }
+  authMode = mode || 'login'; renderAuth();
+  $('authModal').classList.add('open');
+}
+function closeAuth() { $('authModal').classList.remove('open'); }
+function switchAuth(e) { e.preventDefault(); authMode = authMode === 'login' ? 'register' : 'login'; renderAuth(); }
+function renderAuth() {
+  var reg = authMode === 'register';
+  $('authTitle').textContent = reg ? 'إنشاء حساب' : 'تسجيل الدخول';
+  $('authNameRow').style.display = reg ? 'block' : 'none';
+  $('authSubmit').textContent = reg ? 'إنشاء الحساب' : 'دخول';
+  $('authSwitch').textContent = reg ? 'عندي حساب، تسجيل الدخول' : 'إنشاء حساب جديد';
+}
+function updateAuthBtn() {
+  var user = null;
+  try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
+  $('authBtn').textContent = user ? ('👤 ' + user.name) : 'تسجيل الدخول';
+}
+async function sha256(text) {
+  var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+}
+async function submitAuth() {
+  var name = $('authName').value.trim();
+  var email = $('authEmail').value.trim().toLowerCase();
+  var password = $('authPassword').value;
+  if (!email || password.length < 6) { toast('أدخل البريد وكلمة مرور من 6 أحرف على الأقل.'); return; }
+  if (authMode === 'register' && !name) { toast('أدخل الاسم.'); return; }
+  $('authSubmit').disabled = true;
+  try {
+    var passwordHash = await sha256(email + ':' + password);
+    var params = authMode === 'register'
+      ? {action:'register', name:name, email:email, passwordHash:passwordHash}
+      : {action:'login', email:email, passwordHash:passwordHash};
+    jsonp(params, function(r) {
+      $('authSubmit').disabled = false;
+      localStorage.setItem('altamayuz-user', JSON.stringify(r.user));
+      updateAuthBtn(); closeAuth();
+      if (email === ADMIN_EMAIL) {
+        toast('مرحباً يا أدمن، جاري فتح لوحة التحكم…');
+        setTimeout(function(){ window.location.href = ADMIN_URL; }, 600);
+      } else {
+        toast(authMode === 'register' ? 'تم إنشاء حسابك وتسجيل دخولك.' : 'مرحباً بعودتك يا ' + r.user.name + '.');
+      }
+    }, function(err) {
+      $('authSubmit').disabled = false;
+      toast(err && err.message ? err.message : 'تعذّر تسجيل الدخول.');
+    });
+  } catch (e) { $('authSubmit').disabled = false; toast('تعذّر تسجيل الدخول.'); }
+}
+updateAuthBtn();
 </script>
 </body>
 </html>
