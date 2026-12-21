@@ -164,6 +164,9 @@ button{font:inherit;cursor:pointer}
   html[data-theme="dark"] .badge.pub,html[data-theme="dark"] .badge.dev{color:#4ade80!important}
   .btn{border:1.5px solid var(--accent)!important;color:var(--accent)!important;background:transparent!important}
   .msg{border-radius:16px!important;font-weight:700}
+
+  .member-badges{display:inline-flex;gap:4px;vertical-align:middle;margin-inline-start:6px}
+  .member-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:13px;line-height:1;background:color-mix(in srgb,var(--badge-color,#047857) 14%,transparent);border:1px solid color-mix(in srgb,var(--badge-color,#047857) 45%,transparent);cursor:help}
 </style>
 </head>
 <body>
@@ -191,9 +194,17 @@ button{font:inherit;cursor:pointer}
 </main>
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
-var members=[];
+var members=[];var badgeCatalog=[];
 function $(id){return document.getElementById(id);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function toast(t){alert(t);}
+function badgesHtml(badges){
+  if(!badges||!badges.length)return '';
+  return '<span class="member-badges">'+badges.map(function(b){
+    return '<span class="member-badge" style="--badge-color:'+esc(b.color||'#047857')+'" title="'+esc(b.name||'')+'" aria-label="'+esc(b.name||'')+'" onclick="event.stopPropagation();toast(\''+esc(b.name||'')+'\')">'+esc(b.icon||'🏅')+'</span>';
+  }).join('')+'</span>';
+}
 function user(){try{return JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){return null;}}
 function showMsg(text,ok){var m=$('msg');m.textContent=text;m.className='msg '+(ok?'ok':'err');}
 function jsonp(params,ok,fail){
@@ -219,7 +230,7 @@ function loadMembers(){
   var u=user();
   if(!u||!u.sessionToken){deny('هذه الصفحة للأدمن فقط. سجل دخولك بحساب الأدمن أولاً.');return;}
   jsonp({action:'listMembers',userId:u.id,sessionToken:u.sessionToken||''},function(r){
-    members=r.members||[];
+    members=r.members||[];badgeCatalog=r.badgeCatalog||[];
     $('gate').innerHTML='<h1>مرحباً يا أدمن</h1><p class="meta">دي قائمة أعضاء متجر التميز. بريد العضو ظاهر ليك إنت بس، وما بيظهر لأي زائر أو عضو تاني.</p>';
     $('sendCard').style.display='block';
     $('listCard').style.display='block';
@@ -228,14 +239,32 @@ function loadMembers(){
       : '<option value="">لا يوجد أعضاء بعد</option>';
     $('members').innerHTML=members.length
       ? members.map(function(m,i){
-          return '<div class="member"><div class="info"><b>'+esc(m.name)+'</b> '+roleLabel(m)
-            +'<div class="meta">'+esc(m.email)+'</div></div>'
+          var owned=(m.badges||[]).map(function(b){return b.id;});
+          var picker=badgeCatalog.map(function(b){
+            var on=owned.indexOf(b.id)>-1;
+            return '<label style="display:inline-flex;align-items:center;gap:5px;margin:4px 4px 0 0;padding:6px 10px;border-radius:999px;border:1px solid '+(on?esc(b.color):'var(--line,#d7e5dd)')+';cursor:pointer;font-size:13px;font-weight:700">'
+              +'<input type="checkbox" class="badge-check" data-member="'+i+'" value="'+esc(b.id)+'"'+(on?' checked':'')+'> '+esc(b.icon)+' '+esc(b.name)+'</label>';
+          }).join('');
+          return '<div class="member"><div class="info"><b>'+esc(m.name)+'</b>'+badgesHtml(m.badges)+' '+roleLabel(m)
+            +'<div class="meta">'+esc(m.email)+'</div>'
+            +'<div style="margin-top:8px"><span class="meta" style="font-weight:800">الأوسمة:</span><br>'+picker
+            +'<br><button class="badge" type="button" style="border:0;cursor:pointer;padding:8px 14px;margin-top:8px" onclick="saveBadges('+i+',this)">حفظ الأوسمة</button></div></div>'
             +'<button class="badge" type="button" style="border:0;cursor:pointer;padding:9px 14px" onclick="pickMember('+i+')">مراسلة</button></div>';
         }).join('')
       : '<p class="meta">لا يوجد أعضاء مسجلون بعد.</p>';
   },function(err){
     deny(err&&err.message?err.message:'هذه الصفحة للأدمن فقط.');
   });
+}
+
+function saveBadges(i,btn){
+  var u=user(),m=members[i];if(!u||!m)return;
+  var ids=Array.prototype.slice.call(document.querySelectorAll('.badge-check[data-member="'+i+'"]:checked'))
+    .map(function(c){return c.value;});
+  btn.disabled=true;btn.textContent='جاري الحفظ…';
+  jsonp({action:'setBadges',userId:u.id,sessionToken:u.sessionToken||'',memberId:m.id,badges:JSON.stringify(ids)},
+    function(r){btn.disabled=false;btn.textContent='حفظ الأوسمة';m.badges=r.badges||[];showMsg(r.message||'تم حفظ الأوسمة.',true);loadMembers();},
+    function(err){btn.disabled=false;btn.textContent='حفظ الأوسمة';showMsg(err&&err.message?err.message:'تعذّر حفظ الأوسمة.');});
 }
 function pickMember(i){
   var m=members[i];if(!m)return;
