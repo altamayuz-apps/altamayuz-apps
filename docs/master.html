@@ -51,6 +51,22 @@ button{font:inherit;cursor:pointer}
 details.card summary{cursor:pointer;font-weight:800;font-size:19px}
 :focus-visible{outline:3px solid rgba(16,185,129,.55);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== شريط أيقونات الإدارة السفلي — رجوع سريع للمتجر ===== */
+body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+.admin-bottomnav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);
+  z-index:70;display:flex;gap:2px;padding:8px;border-radius:999px;width:min(560px,94vw);
+  background:var(--glass,var(--card));border:1px solid var(--glass-line,var(--line));
+  backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+  box-shadow:var(--shadow-lg,var(--shadow))}
+.admin-bottomnav a{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;
+  font-size:11px;line-height:1.35;padding:8px 2px;border-radius:999px;display:flex;flex-direction:column;
+  align-items:center;gap:2px;text-decoration:none;cursor:pointer;transition:.22s;text-align:center}
+.admin-bottomnav a:hover{color:var(--accent)}
+.admin-bottomnav svg{width:22px;height:22px;flex:none}
+.admin-bottomnav a.active{background:var(--grad);color:#fff;box-shadow:0 10px 22px rgba(4,120,87,.38)}
+@media(max-width:420px){.admin-bottomnav a{font-size:10px;padding:7px 1px}.admin-bottomnav svg{width:20px;height:20px}}
+@media(prefers-reduced-motion:reduce){.admin-bottomnav a{transition:none}}
 </style>
 </head>
 <body>
@@ -432,5 +448,14 @@ function renderLogs(){
 load();
 </script>
 <script src="builder-inject.js" defer></script>
+
+<nav class="admin-bottomnav" aria-label="تنقل الإدارة السريع">
+  <a href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>الرئيسية</a>
+  <a href="builder.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.8 2.8-2.1-.7-.7-2.1z"/></svg>لوحة البناء</a>
+  <a href="master.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z"/></svg>مركز تحكم المدير</a>
+  <a href="community.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.4 3.6-5 6.5-5s5.5 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 15.2c2.6.2 4.6 1.7 5.5 4.8"/></svg>المجتمع</a>
+  <a href="ai.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>الذكاء الاصطناعي</a>
+  <a href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>حسابي</a>
+</nav>
 </body>
 </html>
