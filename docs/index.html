@@ -251,10 +251,7 @@ function setType(type, btn) {
   Array.prototype.forEach.call(document.querySelectorAll('#typeTabs .tab'), function (b) {
     b.classList.toggle('active', b === btn);
   });
-  render();
-  var wanted=new URLSearchParams(window.location.search).get('app');
-  if(wanted&&state.apps.some(function(a){return a.id===wanted;}))openDetails(wanted);
-}
+  render(); } var wanted=new URLSearchParams(window.location.search).get('app'); var tries=0; var iv=setInterval(function(){tries++; if(wanted && state.apps.some(function(a){return a.id===wanted;})){openDetails(wanted);clearInterval(iv);} if(tries>20)clearInterval(iv);},500);
 function setCategoryByIndex(index) {
   state.category = (state.categories || ['الكل'])[index] || 'الكل';
   renderCategories();
