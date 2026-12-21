@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مركز تحكم المدير MASTER CONTROL — متجر التميز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.google.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem('altamayuz-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');var __p=localStorage.getItem('altamayuz-palette');if(__p&&__p!=='emerald')document.documentElement.setAttribute('data-palette',__p);}catch(e){}</script>
+<style>
+:root{--bg:#f4f8f5;--card:#fff;--text:#0d2018;--muted:#5f7268;--line:#e0ece4;--accent:#047857;--accent2:#10b981;--gold:#d97706;--shadow:0 18px 44px rgba(6,60,42,.12);--grad:linear-gradient(135deg,#034e39,#047857 52%,#10b981)}
+html[data-theme="dark"]{--bg:#060f0b;--card:#0d1d15;--text:#ecfdf5;--muted:#9dbbab;--line:#1c3528;--accent:#10b981;--accent2:#34d399;--gold:#fbbf24;--shadow:0 18px 44px rgba(0,0,0,.45)}
+html[data-palette="gold"]{--accent:#b45309;--accent2:#f59e0b;--grad:linear-gradient(135deg,#92400e,#d97706 52%,#fbbf24)}
+html[data-palette="blue"]{--accent:#1d4ed8;--accent2:#38bdf8;--grad:linear-gradient(135deg,#1e3a8a,#2563eb 52%,#38bdf8)}
+html[data-palette="violet"]{--accent:#7c3aed;--accent2:#c084fc;--grad:linear-gradient(135deg,#4c1d95,#7c3aed 52%,#c084fc)}
+*{box-sizing:border-box}body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:radial-gradient(900px 460px at 88% -120px,rgba(16,185,129,.20),transparent 62%),var(--bg);color:var(--text)}
+header{background:var(--grad);color:#fff;padding:22px 18px 40px;border-radius:0 0 38px 38px;box-shadow:var(--shadow)}
+header a{color:#fff;text-decoration:none;font-weight:800}
+.wrap{max-width:900px;margin:0 auto}
+main{max-width:900px;margin:-22px auto 50px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:22px;box-shadow:var(--shadow);margin-bottom:16px}
+h1{margin:6px 0;font-size:clamp(24px,5vw,34px)}h2{margin:0 0 6px;font-size:21px}
+.meta{color:var(--muted);line-height:1.9;font-size:14px}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font:inherit;background:var(--card);color:var(--text);min-height:48px}
+input[type=color]{padding:4px;height:52px}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(16,185,129,.28);border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+.check{display:flex;gap:10px;align-items:center;font-weight:800;margin:12px 0}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--accent)}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-block;padding:13px 20px;border:0;border-radius:16px;background:var(--grad);color:#fff;font-weight:800;font-size:16px;margin-top:16px;text-decoration:none}
+.btn:disabled{opacity:.55}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.danger{background:linear-gradient(135deg,#991b1b,#dc2626)}
+.btn.small{padding:8px 14px;font-size:14px;margin-top:0}
+.msg{display:none;margin:14px 0;padding:13px;border-radius:14px;line-height:1.8;text-align:center;font-weight:700}
+.msg.err{display:block;background:#fee2e2;color:#991b1b}.msg.ok{display:block;background:#dcfce7;color:#166534}
+.rowitem{border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0;background:var(--card)}
+.rowitem[draggable=true]{cursor:grab}.rowitem.dragging{opacity:.45}
+.rowhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rowhead .grow{flex:1;min-width:140px;font-weight:800}
+.pill{display:inline-block;border-radius:999px;padding:3px 11px;font-weight:800;font-size:13px;background:rgba(16,185,129,.14);color:var(--accent)}
+.pill.warn{background:#fef3c7;color:#92400e}.pill.off{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.log{max-height:340px;overflow:auto}
+.log .rowitem{margin:8px 0;padding:11px 14px}
+details.card summary{cursor:pointer;font-weight:800;font-size:19px}
+:focus-visible{outline:3px solid rgba(16,185,129,.55);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<a href="./">← رجوع للمتجر</a>
+<h1>🎛️ مركز تحكم المدير</h1>
+<div>MASTER CONTROL — للمدير العام فقط. تحكّم في شكل المتجر وأقسامه وبنراته وجدولة أعماله والبلاغات، دون تعديل الكود.</div>
+</div></header>
+<main>
+<div class="msg" id="msg" role="status"></div>
+<section class="card" id="gate"><h2>جاري التحقق من صلاحيتك…</h2>
+<p class="meta">الصفحة دي للمدير العام (صاحب المتجر) فقط، والخادم بيرفض أي حساب تاني.</p></section>
+
+<div id="panel" style="display:none">
+<section class="card">
+<h2>🏠 شكل الصفحة الرئيسية</h2>
+<p class="meta">العنوان والوصف والبنر الرئيسي وأقسام الرئيسية الظاهرة.</p>
+<div class="grid2">
+<div><label for="storeName">اسم المتجر</label><input id="storeName" maxlength="80"></div>
+<div><label for="tagline">وصف المتجر</label><input id="tagline" maxlength="200"></div>
+<div><label for="heroTitle">عنوان البنر الرئيسي (اتركه فارغاً لاسم المتجر)</label><input id="heroTitle" maxlength="120"></div>
+<div><label for="heroBanner">رابط صورة البنر الرئيسي https</label><input id="heroBanner" type="url" placeholder="https://…"></div>
+</div>
+<label for="heroText">نص البنر الرئيسي (اتركه فارغاً لوصف المتجر)</label>
+<textarea id="heroText" rows="2" maxlength="300"></textarea>
+<div class="grid2">
+<label class="check"><input type="checkbox" id="showSpotlight"> إظهار «عمل اليوم»</label>
+<label class="check"><input type="checkbox" id="showEditor"> إظهار «اختيارات المحرر»</label>
+<label class="check"><input type="checkbox" id="showUpdates"> إظهار «مركز التحديثات»</label>
+<label class="check"><input type="checkbox" id="showDownloads"> إظهار «الأكثر تحميلاً»</label>
+<label class="check"><input type="checkbox" id="showNewest"> إظهار «أحدث الإصدارات»</label>
+<label class="check"><input type="checkbox" id="showSuggested"> إظهار «مقترحة لك»</label>
+</div>
+</section>
+
+<section class="card">
+<h2>🗂️ أقسام جديدة وترتيبها</h2>
+<p class="meta">أنشئ قسماً يعرض أعمال نوع أو تصنيف معيّن في الرئيسية. رتّب بالسحب والإفلات، أو بأزرار الرفع والخفض في الهاتف.</p>
+<div id="sectionsList"></div>
+<div class="grid2">
+<div><label for="newSecTitle">اسم القسم الجديد</label><input id="newSecTitle" maxlength="80" placeholder="مثال: أعمال تعليمية مختارة"></div>
+<div><label for="newSecType">النوع (اختياري)</label>
+<select id="newSecType"><option value="">كل الأنواع</option><option>تطبيق</option><option>لعبة</option><option>كتاب</option><option>خلفية</option><option>ثيم</option><option>أداة ذكاء اصطناعي</option></select></div>
+<div><label for="newSecCategory">التصنيف (اختياري)</label><input id="newSecCategory" maxlength="80" placeholder="مثال: تعليم"></div>
+</div>
+<button type="button" class="btn ghost" onclick="addSection()">➕ إضافة قسم</button>
+</section>
+
+<section class="card">
+<h2>🎨 الألوان والشعار والأيقونة</h2>
+<div class="grid2">
+<div><label for="colorAccent">اللون الأساسي</label><input type="color" id="colorAccent"></div>
+<div><label for="colorAccent2">اللون الثاني</label><input type="color" id="colorAccent2"></div>
+<div><label for="colorGold">لون التمييز الذهبي</label><input type="color" id="colorGold"></div>
+<div><label for="logoUrl">رابط الشعار https</label><input id="logoUrl" type="url" placeholder="https://…"></div>
+<div><label for="iconUrl">رابط أيقونة المتجر https</label><input id="iconUrl" type="url" placeholder="https://…"></div>
+</div>
+<p class="meta">الألوان دي الافتراضية للزوار؛ كل زائر يقدر يختار ثيمه الخاص من زر الثيمات في المتجر.</p>
+</section>
+
+<section class="card">
+<h2>📣 البنرات الإعلانية</h2>
+<div id="bannersList"></div>
+<div class="grid2">
+<div><label for="newBannerText">نص البنر</label><input id="newBannerText" maxlength="200"></div>
+<div><label for="newBannerLink">رابط البنر https (اختياري)</label><input id="newBannerLink" type="url" placeholder="https://…"></div>
+<div><label for="newBannerImage">رابط صورة البنر https (اختياري)</label><input id="newBannerImage" type="url" placeholder="https://…"></div>
+</div>
+<button type="button" class="btn ghost" onclick="addBanner()">➕ إضافة بنر</button>
+</section>
+
+<section class="card">
+<h2>🌐 اللغة ونصوص الواجهة</h2>
+<div class="grid2">
+<div><label for="language">اللغة الافتراضية</label>
+<select id="language"><option value="ar">العربية</option><option value="en">English (اتجاه ونصوص أساسية)</option></select></div>
+<div><label for="textSearch">نص خانة البحث</label><input id="textSearch" maxlength="120"></div>
+<div><label for="textDownload">نص زر التحميل</label><input id="textDownload" maxlength="40"></div>
+<div><label for="textDetails">نص زر التفاصيل</label><input id="textDetails" maxlength="40"></div>
+</div>
+<p class="meta">الترجمة الكاملة لكل نصوص المتجر ما زالت عربية؛ الإعداد ده بيضبط اتجاه الصفحة والنصوص الأساسية القابلة للتعديل هنا.</p>
+</section>
+
+<section class="card">
+<h2>🛠️ وضع الصيانة وإشراف المجتمع</h2>
+<label class="check"><input type="checkbox" id="maintenanceOn"> تفعيل وضع الصيانة المؤقت للزوار</label>
+<label for="maintenanceMsg">رسالة الصيانة</label>
+<textarea id="maintenanceMsg" rows="2" maxlength="300"></textarea>
+<p class="meta">المدير العام المسجل دخوله بيقدر يتصفح المتجر عادي أثناء الصيانة.</p>
+<label class="check"><input type="checkbox" id="communityModeration"> مراجعة منشورات المجتمع قبل ظهورها</label>
+<button type="button" class="btn" id="saveBtn" onclick="saveConfig()">💾 حفظ كل الإعدادات</button>
+</section>
+
+<section class="card">
+<h2>⏰ جدولة ظهور الأعمال وصفحات الهبوط</h2>
+<p class="meta">العمل المجدول ما بيظهر للزوار ولا بيتحمّل قبل موعده. صفحة الهبوط عرض تسويقي للعمل برابط مستقل.</p>
+<div id="appsList"></div>
+</section>
+
+<section class="card">
+<h2>🚩 البلاغات والمحتوى المخالف</h2>
+<div id="reportsList"></div>
+<h2 style="margin-top:20px">💬 أحدث تعليقات التطبيقات</h2>
+<div id="reviewsList"></div>
+<h2 style="margin-top:20px">👥 منشورات المجتمع</h2>
+<div id="postsList"></div>
+</section>
+
+<section class="card">
+<h2>💾 النسخ الاحتياطية</h2>
+<p class="meta">تنزيل نسخة JSON من الكتالوج والإعدادات. ما فيها حسابات أعضاء ولا كلمات مرور.</p>
+<button type="button" class="btn ghost" onclick="exportBackup()">⬇️ تنزيل نسخة احتياطية JSON</button>
+</section>
+
+<details class="card"><summary>👁️ مراقبة نشاط المستخدمين</summary>
+<p class="meta">تسجيل ودخول وتحميل وتقييم وبلاغات ونشر. دون كلمات مرور ودون بريد الأعضاء.</p>
+<div class="log" id="activityList"></div></details>
+
+<details class="card"><summary>🧾 سجل التغييرات الإدارية</summary>
+<div class="log" id="changelogList"></div></details>
+</div>
+</main>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+function $(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function user(){try{return JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){return null;}}
+function jsonp(params,ok,fail){
+  var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
+  window[cb]=function(d){done=true;cleanup();if(d&&d.error)fail(new Error(d.error));else ok(d);};
+  function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
+  script.onerror=function(){if(!done){cleanup();fail(new Error('تعذّر الاتصال بالمتجر.'));}};
+  var qs=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  script.src=API_URL+'?format=jsonp&callback='+cb+(qs?'&'+qs:'');
+  document.body.appendChild(script);
+  setTimeout(function(){if(!done){cleanup();fail(new Error('انتهت مهلة الاتصال.'));}},25000);
+}
+function authParams(action,extra){
+  var u=user(),p={action:action,userId:u?u.id:'',sessionToken:u?u.sessionToken:''};
+  Object.keys(extra||{}).forEach(function(k){p[k]=extra[k];});return p;
+}
+function showMsg(text,ok){var m=$('msg');m.textContent=text;m.className='msg '+(ok?'ok':'err');m.scrollIntoView({behavior:'smooth',block:'center'});}
+var DATA=null,CONFIG=null;
+function load(){
+  var u=user();
+  if(!u||!u.sessionToken){
+    $('gate').innerHTML='<h2>سجل دخولك أولاً</h2><p class="meta">مركز تحكم المدير للمدير العام فقط.</p><a class="btn" href="login.html?v=3">تسجيل الدخول</a>';
+    return;
+  }
+  jsonp(authParams('masterData'),function(d){
+    DATA=d;CONFIG=d.settings.master;
+    $('gate').style.display='none';$('panel').style.display='block';
+    fillForm();renderSections();renderBanners();renderApps();renderReports();renderReviews();renderPosts();renderLogs();
+  },function(e){
+    $('gate').innerHTML='<h2>ما عندك صلاحية هنا</h2><p class="meta">'+esc(e.message)+'</p><a class="btn" href="./">رجوع للمتجر</a>';
+  });
+}
+function fillForm(){
+  var s=DATA.settings,c=CONFIG;
+  $('storeName').value=s.storeName||'';$('tagline').value=s.tagline||'';
+  $('heroTitle').value=c.home.heroTitle||'';$('heroText').value=c.home.heroText||'';
+  $('heroBanner').value=c.home.heroBanner||'';
+  ['showSpotlight','showEditor','showUpdates','showDownloads','showNewest','showSuggested']
+    .forEach(function(k){$(k).checked=c.home[k]!==false;});
+  $('colorAccent').value=c.colors.accent;$('colorAccent2').value=c.colors.accent2;$('colorGold').value=c.colors.gold;
+  $('logoUrl').value=c.logoUrl||'';$('iconUrl').value=c.iconUrl||'';
+  $('language').value=c.language||'ar';
+  $('textSearch').value=c.texts.searchPlaceholder||'';
+  $('textDownload').value=c.texts.download||'';$('textDetails').value=c.texts.details||'';
+  $('maintenanceOn').checked=!!c.maintenance.enabled;
+  $('maintenanceMsg').value=c.maintenance.message||'';
+  $('communityModeration').checked=!!c.communityModeration;
+}
+function collectConfig(){
+  CONFIG.home={heroTitle:$('heroTitle').value.trim(),heroText:$('heroText').value.trim(),
+    heroBanner:$('heroBanner').value.trim(),
+    showSpotlight:$('showSpotlight').checked,showEditor:$('showEditor').checked,
+    showUpdates:$('showUpdates').checked,showDownloads:$('showDownloads').checked,
+    showNewest:$('showNewest').checked,showSuggested:$('showSuggested').checked};
+  CONFIG.colors={accent:$('colorAccent').value,accent2:$('colorAccent2').value,gold:$('colorGold').value};
+  CONFIG.logoUrl=$('logoUrl').value.trim();CONFIG.iconUrl=$('iconUrl').value.trim();
+  CONFIG.language=$('language').value;
+  CONFIG.texts={searchPlaceholder:$('textSearch').value.trim(),
+    download:$('textDownload').value.trim(),details:$('textDetails').value.trim()};
+  CONFIG.maintenance={enabled:$('maintenanceOn').checked,message:$('maintenanceMsg').value.trim()};
+  CONFIG.communityModeration=$('communityModeration').checked;
+  return CONFIG;
+}
+function saveConfig(){
+  var btn=$('saveBtn');btn.disabled=true;btn.textContent='جاري الحفظ…';
+  jsonp(authParams('masterSaveConfig',{config:JSON.stringify(collectConfig()),
+    storeName:$('storeName').value.trim(),tagline:$('tagline').value.trim()}),
+  function(d){btn.disabled=false;btn.textContent='💾 حفظ كل الإعدادات';CONFIG=d.config;showMsg(d.message,true);},
+  function(e){btn.disabled=false;btn.textContent='💾 حفظ كل الإعدادات';showMsg(e.message,false);});
+}
+/* الأقسام */
+function renderSections(){
+  var box=$('sectionsList');
+  if(!CONFIG.sections.length){box.innerHTML='<p class="meta">ما في أقسام مخصصة بعد.</p>';return;}
+  box.innerHTML=CONFIG.sections.map(function(sec,i){
+    return '<div class="rowitem" draggable="true" data-sec="'+i+'"><div class="rowhead">'
+      +'<span aria-hidden="true">⠿</span><span class="grow">'+esc(sec.title)+'</span>'
+      +'<span class="pill">'+esc(sec.type||'كل الأنواع')+(sec.category?' · '+esc(sec.category):'')+'</span>'
+      +(sec.visible?'<span class="pill">ظاهر</span>':'<span class="pill off">مخفي</span>')+'</div>'
+      +'<div class="actions">'
+      +'<button type="button" class="btn ghost small" onclick="moveSection('+i+',-1)">⬆️ رفع</button>'
+      +'<button type="button" class="btn ghost small" onclick="moveSection('+i+',1)">⬇️ خفض</button>'
+      +'<button type="button" class="btn ghost small" onclick="toggleSection('+i+')">'+(sec.visible?'إخفاء':'إظهار')+'</button>'
+      +'<button type="button" class="btn danger small" onclick="deleteSection('+i+')">حذف</button>'
+      +'</div></div>';
+  }).join('');
+  Array.prototype.forEach.call(box.querySelectorAll('[data-sec]'),function(el){
+    el.addEventListener('dragstart',function(){el.classList.add('dragging');});
+    el.addEventListener('dragend',function(){el.classList.remove('dragging');});
+    el.addEventListener('dragover',function(e){e.preventDefault();});
+    el.addEventListener('drop',function(e){
+      e.preventDefault();
+      var from=Number(box.querySelector('.dragging').getAttribute('data-sec'));
+      var to=Number(el.getAttribute('data-sec'));
+      var item=CONFIG.sections.splice(from,1)[0];
+      CONFIG.sections.splice(to,0,item);renderSections();
+    });
+  });
+}
+function addSection(){
+  var title=$('newSecTitle').value.trim();
+  if(!title){showMsg('اكتب اسم القسم أولاً.',false);return;}
+  CONFIG.sections.push({id:'sec-'+Date.now(),title:title,type:$('newSecType').value,
+    category:$('newSecCategory').value.trim(),visible:true});
+  $('newSecTitle').value='';$('newSecCategory').value='';renderSections();
+  showMsg('أُضيف القسم. اضغط «حفظ كل الإعدادات» عشان يظهر في المتجر.',true);
+}
+function moveSection(i,dir){
+  var j=i+dir;if(j<0||j>=CONFIG.sections.length)return;
+  var t=CONFIG.sections[i];CONFIG.sections[i]=CONFIG.sections[j];CONFIG.sections[j]=t;renderSections();
+}
+function toggleSection(i){CONFIG.sections[i].visible=!CONFIG.sections[i].visible;renderSections();}
+function deleteSection(i){CONFIG.sections.splice(i,1);renderSections();}
+/* البنرات */
+function renderBanners(){
+  var box=$('bannersList');
+  if(!CONFIG.banners.length){box.innerHTML='<p class="meta">ما في بنرات بعد.</p>';return;}
+  box.innerHTML=CONFIG.banners.map(function(b,i){
+    return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(b.text||'بنر بصورة')+'</span>'
+      +(b.active?'<span class="pill">مفعّل</span>':'<span class="pill off">متوقف</span>')+'</div>'
+      +(b.link?'<div class="meta" dir="ltr">'+esc(b.link)+'</div>':'')
+      +(b.image?'<div class="meta" dir="ltr">'+esc(b.image)+'</div>':'')
+      +'<div class="actions">'
+      +'<button type="button" class="btn ghost small" onclick="toggleBanner('+i+')">'+(b.active?'إيقاف':'تفعيل')+'</button>'
+      +'<button type="button" class="btn danger small" onclick="deleteBanner('+i+')">حذف</button>'
+      +'</div></div>';
+  }).join('');
+}
+function addBanner(){
+  var text=$('newBannerText').value.trim(),image=$('newBannerImage').value.trim();
+  if(!text&&!image){showMsg('اكتب نص البنر أو رابط صورته.',false);return;}
+  CONFIG.banners.push({id:'banner-'+Date.now(),text:text,link:$('newBannerLink').value.trim(),image:image,active:true});
+  $('newBannerText').value='';$('newBannerLink').value='';$('newBannerImage').value='';renderBanners();
+  showMsg('أُضيف البنر. اضغط «حفظ كل الإعدادات» عشان يظهر.',true);
+}
+function toggleBanner(i){CONFIG.banners[i].active=!CONFIG.banners[i].active;renderBanners();}
+function deleteBanner(i){CONFIG.banners.splice(i,1);renderBanners();}
+/* الجدولة وصفحات الهبوط */
+function renderApps(){
+  var box=$('appsList');
+  if(!DATA.apps.length){box.innerHTML='<p class="meta">ما في أعمال في الكتالوج بعد.</p>';return;}
+  box.innerHTML=DATA.apps.map(function(a,i){
+    var local=a.publishAt?new Date(a.publishAt):null;
+    var val=local&&!isNaN(local)?new Date(local.getTime()-local.getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+    var due=!a.publishAt||Date.parse(a.publishAt)<=Date.now();
+    return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(a.name)+'</span>'
+      +'<span class="pill">'+esc(a.type)+'</span>'
+      +(a.published?'<span class="pill">منشور</span>':'<span class="pill warn">غير منشور</span>')
+      +(a.publishAt?(due?'<span class="pill">موعد ظهوره فات</span>':'<span class="pill warn">مجدول: '+esc(String(a.publishAt).slice(0,16).replace('T',' '))+'</span>'):'')
+      +'</div><div class="meta">التحميلات: '+esc(a.downloads||0)+' · المشاهدات: '+esc(a.views||0)+'</div>'
+      +'<label>موعد الظهور (اتركه فارغاً للإظهار الفوري)</label>'
+      +'<input type="datetime-local" id="sched-'+i+'" value="'+esc(val)+'">'
+      +'<div class="actions">'
+      +'<button type="button" class="btn small" onclick="scheduleApp('+i+')">⏰ حفظ الجدولة</button>'
+      +'<button type="button" class="btn ghost small" onclick="scheduleApp('+i+',true)">إلغاء الجدولة</button>'
+      +'<a class="btn ghost small" href="landing.html?id='+encodeURIComponent(a.id)+'" target="_blank" rel="noopener">🚀 صفحة الهبوط</a>'
+      +'<a class="btn ghost small" href="app.html?id='+encodeURIComponent(a.id)+'" target="_blank" rel="noopener">التفاصيل</a>'
+      +'</div></div>';
+  }).join('');
+}
+function scheduleApp(i,clear){
+  var a=DATA.apps[i],val=clear?'':$('sched-'+i).value;
+  jsonp(authParams('masterScheduleApp',{appId:a.id,publishAt:val?new Date(val).toISOString():''}),
+  function(d){a.publishAt=d.publishAt;renderApps();showMsg(d.message,true);},
+  function(e){showMsg(e.message,false);});
+}
+/* البلاغات والإشراف */
+var TYPE_LABEL={app:'عمل',post:'منشور مجتمع',comment:'تعليق تطبيق',postComment:'تعليق مجتمع'};
+function renderReports(){
+  var box=$('reportsList');
+  var open=DATA.reports.filter(function(r){return r.status==='open';});
+  if(!DATA.reports.length){box.innerHTML='<p class="meta">ما في بلاغات. 🎉</p>';return;}
+  box.innerHTML=(open.length?'':'<p class="meta">كل البلاغات مغلقة.</p>')+DATA.reports.map(function(r){
+    return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(r.targetTitle||r.targetId)+'</span>'
+      +'<span class="pill">'+esc(TYPE_LABEL[r.targetType]||r.targetType)+'</span>'
+      +(r.status==='open'?'<span class="pill warn">مفتوح</span>':'<span class="pill">مغلق</span>')+'</div>'
+      +'<div class="meta">بلّغ عنه: '+esc(r.reporterName)+' · '+esc(String(r.createdAt).slice(0,16).replace('T',' '))+'</div>'
+      +'<p style="margin:8px 0;line-height:1.9">'+esc(r.reason)+'</p>'
+      +(r.status==='open'?'<div class="actions">'
+        +'<button type="button" class="btn danger small" onclick="reportAction(\''+esc(r.id)+'\',\'hide\')">إخفاء المحتوى وإغلاق</button>'
+        +'<button type="button" class="btn ghost small" onclick="reportAction(\''+esc(r.id)+'\',\'close\')">إغلاق دون إخفاء</button></div>':'')
+      +'</div>';
+  }).join('');
+}
+function reportAction(id,action){
+  jsonp(authParams('masterReportAction',{reportId:id,reportAction:action}),
+  function(d){showMsg(d.message,true);load();},
+  function(e){showMsg(e.message,false);});
+}
+function renderReviews(){
+  var box=$('reviewsList');
+  if(!DATA.reviews.length){box.innerHTML='<p class="meta">ما في تعليقات بعد.</p>';return;}
+  box.innerHTML=DATA.reviews.map(function(r){
+    return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(r.name)+' — '+esc(r.appName)+'</span>'
+      +(r.rating?'<span class="pill">★ '+esc(r.rating)+'</span>':'')
+      +(r.hidden?'<span class="pill off">مخفي</span>':'')+'</div>'
+      +'<p style="margin:8px 0;line-height:1.9">'+esc(r.comment||'—')+'</p>'
+      +'<div class="actions"><button type="button" class="btn '+(r.hidden?'ghost':'danger')+' small" '
+      +'onclick="moderateComment(\''+esc(r.id)+'\','+(r.hidden?'false':'true')+')">'
+      +(r.hidden?'إظهار التعليق':'إخفاء التعليق')+'</button></div></div>';
+  }).join('');
+}
+function moderateComment(id,hide){
+  jsonp(authParams('moderateComment',{commentId:id,hide:String(hide)}),
+  function(d){showMsg(d.message,true);load();},
+  function(e){showMsg(e.message,false);});
+}
+var POST_STATUS={approved:'منشور',pending:'بانتظار المراجعة',hidden:'مخفي'};
+function renderPosts(){
+  var box=$('postsList');
+  if(!DATA.posts.length){box.innerHTML='<p class="meta">ما في منشورات مجتمع بعد.</p>';return;}
+  box.innerHTML=DATA.posts.map(function(p){
+    return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(p.title)+'</span>'
+      +'<span class="pill">'+esc(p.kind)+'</span>'
+      +'<span class="pill '+(p.status==='approved'?'':p.status==='pending'?'warn':'off')+'">'+esc(POST_STATUS[p.status]||p.status)+'</span></div>'
+      +'<div class="meta">بواسطة '+esc(p.name)+' · '+esc(String(p.createdAt).slice(0,16).replace('T',' '))+'</div>'
+      +'<p style="margin:8px 0;line-height:1.9">'+esc(p.body)+'</p>'
+      +'<div class="actions">'
+      +(p.status!=='approved'?'<button type="button" class="btn small" onclick="moderatePost(\''+esc(p.id)+'\',\'approved\')">موافقة ونشر</button>':'')
+      +(p.status!=='hidden'?'<button type="button" class="btn danger small" onclick="moderatePost(\''+esc(p.id)+'\',\'hidden\')">إخفاء</button>':'')
+      +'<a class="btn ghost small" href="community.html">فتح المجتمع</a></div></div>';
+  }).join('');
+}
+function moderatePost(id,status){
+  jsonp(authParams('moderatePost',{postId:id,status:status}),
+  function(d){showMsg(d.message,true);load();},
+  function(e){showMsg(e.message,false);});
+}
+/* النسخ الاحتياطية والسجلات */
+function exportBackup(){
+  jsonp(authParams('masterExport'),function(d){
+    var blob=new Blob([JSON.stringify(d.backup,null,2)],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='altamayuz-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    showMsg('نزلت النسخة الاحتياطية JSON.',true);
+  },function(e){showMsg(e.message,false);});
+}
+var ACT_LABEL={register:'إنشاء حساب',login:'تسجيل دخول',download:'تحميل',review:'تقييم',report:'بلاغ',post:'منشور مجتمع',postComment:'تعليق مجتمع'};
+function renderLogs(){
+  $('activityList').innerHTML=DATA.activity.length?DATA.activity.map(function(a){
+    return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(ACT_LABEL[a.type]||a.type)+' — '+esc(a.name)+'</span>'
+      +'<span class="meta">'+esc(String(a.createdAt).slice(0,16).replace('T',' '))+'</span></div>'
+      +'<div class="meta">'+esc(a.detail)+'</div></div>';
+  }).join(''):'<p class="meta">ما في نشاط مسجل بعد.</p>';
+  $('changelogList').innerHTML=DATA.changelog.length?DATA.changelog.map(function(c){
+    return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(c.action)+'</span>'
+      +'<span class="meta">'+esc(String(c.createdAt).slice(0,16).replace('T',' '))+'</span></div>'
+      +'<div class="meta">بواسطة '+esc(c.name)+' · '+esc(c.detail)+'</div></div>';
+  }).join(''):'<p class="meta">ما في تغييرات إدارية مسجلة بعد.</p>';
+}
+load();
+</script>
+</body>
+</html>

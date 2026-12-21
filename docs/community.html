@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المجتمع الداخلي APP COMMUNITY — متجر التميز</title>
+<meta name="description" content="مجتمع متجر التميز: منشورات عن التطبيقات الجديدة، تجارب المستخدمين، أسئلة وأجوبة، وقوائم تطبيقات.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.google.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem('altamayuz-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');var __p=localStorage.getItem('altamayuz-palette');if(__p&&__p!=='emerald')document.documentElement.setAttribute('data-palette',__p);}catch(e){}</script>
+<style>
+:root{--bg:#f4f8f5;--card:#fff;--text:#0d2018;--muted:#5f7268;--line:#e0ece4;--accent:#047857;--accent2:#10b981;--gold:#d97706;--shadow:0 18px 44px rgba(6,60,42,.12);--grad:linear-gradient(135deg,#034e39,#047857 52%,#10b981)}
+html[data-theme="dark"]{--bg:#060f0b;--card:#0d1d15;--text:#ecfdf5;--muted:#9dbbab;--line:#1c3528;--accent:#10b981;--accent2:#34d399;--gold:#fbbf24;--shadow:0 18px 44px rgba(0,0,0,.45)}
+html[data-palette="gold"]{--accent:#b45309;--accent2:#f59e0b;--grad:linear-gradient(135deg,#92400e,#d97706 52%,#fbbf24)}
+html[data-palette="blue"]{--accent:#1d4ed8;--accent2:#38bdf8;--grad:linear-gradient(135deg,#1e3a8a,#2563eb 52%,#38bdf8)}
+html[data-palette="violet"]{--accent:#7c3aed;--accent2:#c084fc;--grad:linear-gradient(135deg,#4c1d95,#7c3aed 52%,#c084fc)}
+*{box-sizing:border-box}body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:radial-gradient(900px 460px at 88% -120px,rgba(16,185,129,.20),transparent 62%),var(--bg);color:var(--text)}
+header{background:var(--grad);color:#fff;padding:22px 18px 40px;border-radius:0 0 38px 38px;box-shadow:var(--shadow)}
+header a{color:#fff;text-decoration:none;font-weight:800}
+.wrap{max-width:860px;margin:0 auto}
+main{max-width:860px;margin:-22px auto 50px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:22px;box-shadow:var(--shadow);margin-bottom:16px;animation:rise .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{margin:6px 0;font-size:clamp(24px,5vw,34px)}h2{margin:0 0 6px;font-size:21px}
+.meta{color:var(--muted);line-height:1.9;font-size:14px}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font:inherit;background:var(--card);color:var(--text);min-height:48px}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(16,185,129,.28);border-color:var(--accent)}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-block;padding:13px 20px;border:0;border-radius:16px;background:var(--grad);color:#fff;font-weight:800;font-size:16px;margin-top:16px;text-decoration:none}
+.btn:disabled{opacity:.55}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.small{padding:8px 14px;font-size:14px;margin-top:0}
+.msg{display:none;margin:14px 0;padding:13px;border-radius:14px;line-height:1.8;text-align:center;font-weight:700}
+.msg.err{display:block;background:#fee2e2;color:#991b1b}.msg.ok{display:block;background:#dcfce7;color:#166534}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:10px 18px;font-weight:800;min-height:44px}
+.tab.active{background:var(--grad);color:#fff;border-color:transparent}
+.pill{display:inline-block;border-radius:999px;padding:3px 11px;font-weight:800;font-size:13px;background:rgba(16,185,129,.14);color:var(--accent)}
+.pill.warn{background:#fef3c7;color:#92400e}
+.posthead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.posthead .grow{flex:1;min-width:160px}
+.avatar{width:46px;height:46px;border-radius:16px;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex:none}
+.body{line-height:2;white-space:pre-wrap;margin:12px 0}
+.applinks{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.applinks a{text-decoration:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.comment{border-top:1px solid var(--line);padding:12px 0}
+.badge-ic{font-size:15px}
+.member{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.member .info{flex:1;min-width:0}
+.picklist{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:8px 14px}
+.picklist label{display:flex;gap:10px;align-items:center;font-weight:700;margin:8px 0}
+.picklist input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+:focus-visible{outline:3px solid rgba(16,185,129,.55);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<a href="./">← رجوع للمتجر</a>
+<h1>👥 المجتمع الداخلي</h1>
+<div>APP COMMUNITY — منشورات عن التطبيقات الجديدة، تجارب المستخدمين، أسئلة وأجوبة، وقوائم تطبيقات من الأعضاء.</div>
+</div></header>
+<main>
+<div class="msg" id="msg" role="status"></div>
+
+<section class="card" id="composer">
+<h2>✍️ انشر في المجتمع</h2>
+<div id="composerBody"><p class="meta">جاري التحميل…</p></div>
+</section>
+
+<div class="tabs" id="kindTabs">
+<button type="button" class="tab active" data-kind="الكل" onclick="setKind('الكل',this)">الكل</button>
+<button type="button" class="tab" data-kind="جديد" onclick="setKind('جديد',this)">🆕 تطبيقات جديدة</button>
+<button type="button" class="tab" data-kind="تجربة" onclick="setKind('تجربة',this)">💡 تجارب المستخدمين</button>
+<button type="button" class="tab" data-kind="سؤال" onclick="setKind('سؤال',this)">❓ أسئلة وأجوبة</button>
+<button type="button" class="tab" data-kind="قائمة" onclick="setKind('قائمة',this)">📋 قوائم التطبيقات</button>
+<button type="button" class="tab" data-kind="متابَعون" onclick="setKind('متابَعون',this)">⭐ من أتابعهم</button>
+</div>
+
+<div id="posts"><section class="card"><p class="meta">جاري تحميل منشورات المجتمع…</p></section></div>
+
+<section class="card">
+<h2>🧑‍🤝‍🧑 المطورون والأعضاء</h2>
+<p class="meta">تابع المطورين والأعضاء عشان تشوف منشوراتهم في تبويب «من أتابعهم». الاسم والشارة فقط، وبريد العضو ما بيظهر أبداً.</p>
+<div id="members"><p class="meta">جاري التحميل…</p></div>
+</section>
+</main>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+function $(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function user(){try{return JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){return null;}}
+function jsonp(params,ok,fail){
+  var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
+  window[cb]=function(d){done=true;cleanup();if(d&&d.error)fail(new Error(d.error));else ok(d);};
+  function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
+  script.onerror=function(){if(!done){cleanup();fail(new Error('تعذّر الاتصال بالمتجر.'));}};
+  var qs=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  script.src=API_URL+'?format=jsonp&callback='+cb+(qs?'&'+qs:'');
+  document.body.appendChild(script);
+  setTimeout(function(){if(!done){cleanup();fail(new Error('انتهت مهلة الاتصال.'));}},25000);
+}
+function authParams(action,extra){
+  var u=user(),p={action:action,userId:u?u.id:'',sessionToken:u?u.sessionToken:''};
+  Object.keys(extra||{}).forEach(function(k){p[k]=extra[k];});return p;
+}
+function showMsg(text,ok){var m=$('msg');m.textContent=text;m.className='msg '+(ok?'ok':'err');m.scrollIntoView({behavior:'smooth',block:'center'});}
+function badgesHtml(badges){
+  return (badges||[]).map(function(b){
+    return '<span class="badge-ic" title="'+esc(b.name)+'" aria-label="'+esc(b.name)+'">'+esc(b.icon)+'</span>';
+  }).join(' ');
+}
+var DATA={posts:[],members:[],following:[],apps:[],moderation:false};
+var KIND='الكل';
+var KIND_LABEL={'جديد':'🆕 تطبيق جديد','تجربة':'💡 تجربة مستخدم','سؤال':'❓ سؤال','قائمة':'📋 قائمة تطبيقات'};
+function load(){
+  jsonp(authParams('communityData'),function(d){
+    DATA=d;renderComposer();renderPosts();renderMembers();
+  },function(e){
+    $('posts').innerHTML='<section class="card"><p class="meta">'+esc(e.message)+'</p></section>';
+    renderComposer();
+  });
+}
+function renderComposer(){
+  var u=user(),box=$('composerBody');
+  if(!u||!u.sessionToken){
+    box.innerHTML='<p class="meta">القراءة مفتوحة للجميع، والنشر والتعليق والمتابعة للأعضاء المسجلين فقط.</p>'
+      +'<a class="btn" href="login.html?v=3">تسجيل الدخول / إنشاء حساب</a>';
+    return;
+  }
+  var appOptions='<option value="">— بدون ربط بعمل —</option>'+DATA.apps.map(function(a){
+    return '<option value="'+esc(a.id)+'">'+esc(a.name)+' ('+esc(a.type)+')</option>';
+  }).join('');
+  var pick=DATA.apps.length?DATA.apps.map(function(a){
+    return '<label><input type="checkbox" class="pickApp" value="'+esc(a.id)+'"> '+esc(a.name)+' <span class="meta">('+esc(a.type)+')</span></label>';
+  }).join(''):'<p class="meta">ما في أعمال منشورة بعد لاختيارها.</p>';
+  box.innerHTML=
+    '<label for="postKind">نوع المنشور</label>'
+    +'<select id="postKind" onchange="kindChanged()">'
+    +'<option value="جديد">🆕 منشور عن تطبيق جديد</option>'
+    +'<option value="تجربة" selected>💡 مشاركة تجربتي</option>'
+    +'<option value="سؤال">❓ سؤال وأجوبة</option>'
+    +'<option value="قائمة">📋 مشاركة قائمة تطبيقات</option></select>'
+    +'<label for="postTitle">العنوان</label><input id="postTitle" maxlength="140" placeholder="عنوان واضح لمنشورك">'
+    +'<label for="postBody">النص</label><textarea id="postBody" rows="4" maxlength="2000" placeholder="اكتب تجربتك أو سؤالك أو كلامك عن التطبيق…"></textarea>'
+    +'<div id="singleApp"><label for="postApp">ربط بعمل من المتجر (اختياري)</label><select id="postApp">'+appOptions+'</select></div>'
+    +'<div id="listApps" style="display:none"><label>اختر أعمال قائمتك (حتى 10)</label><div class="picklist">'+pick+'</div></div>'
+    +(DATA.moderation?'<p class="meta">الإشراف مفعّل: منشورك حيظهر بعد مراجعة المشرف.</p>':'')
+    +'<button type="button" class="btn" id="publishBtn" onclick="publishPost()">نشر في المجتمع</button>';
+}
+function kindChanged(){
+  var k=$('postKind').value;
+  $('listApps').style.display=k==='قائمة'?'block':'none';
+  $('singleApp').style.display=k==='قائمة'?'none':'block';
+}
+function publishPost(){
+  var kind=$('postKind').value;
+  var appIds=Array.prototype.map.call(document.querySelectorAll('.pickApp:checked'),function(c){return c.value;});
+  var btn=$('publishBtn');btn.disabled=true;btn.textContent='جاري النشر…';
+  jsonp(authParams('createPost',{kind:kind,title:$('postTitle').value.trim(),
+    body:$('postBody').value.trim(),appId:$('postApp')?$('postApp').value:'',
+    appIds:JSON.stringify(appIds)}),
+  function(d){showMsg(d.message,true);load();},
+  function(e){btn.disabled=false;btn.textContent='نشر في المجتمع';showMsg(e.message,false);});
+}
+function setKind(kind,btn){
+  KIND=kind;
+  Array.prototype.forEach.call(document.querySelectorAll('#kindTabs .tab'),function(b){
+    b.classList.toggle('active',b===btn);
+  });
+  renderPosts();
+}
+function isFollowing(id){return DATA.following.indexOf(id)!==-1;}
+function memberById(id){
+  return DATA.members.filter(function(m){return m.id===id;})[0]||null;
+}
+function renderPosts(){
+  var u=user();
+  var posts=DATA.posts.filter(function(p){
+    if(KIND==='الكل')return true;
+    if(KIND==='متابَعون')return isFollowing(p.userId);
+    return p.kind===KIND;
+  });
+  if(!posts.length){
+    $('posts').innerHTML='<section class="card"><p class="meta">'
+      +(KIND==='متابَعون'?'ما بتتابع زول لسه، أو من تتابعهم ما نشروا بعد. تابع مطورين وأعضاء من القائمة تحت.'
+        :'ما في منشورات هنا بعد. كن أول من ينشر!')+'</p></section>';
+    return;
+  }
+  $('posts').innerHTML=posts.map(function(p){
+    var author=memberById(p.userId);
+    var mine=u&&u.id===p.userId;
+    var appLinks='';
+    if(p.apps&&p.apps.length){
+      appLinks='<div class="applinks">'+p.apps.map(function(a){
+        return '<a class="pill" href="app.html?id='+encodeURIComponent(a.id)+'">📱 '+esc(a.name)+'</a>';
+      }).join('')+'</div>';
+    }else if(p.appId&&p.appName){
+      appLinks='<div class="applinks"><a class="pill" href="app.html?id='+encodeURIComponent(p.appId)+'">📱 '+esc(p.appName)+'</a></div>';
+    }
+    return '<article class="card"><div class="posthead">'
+      +'<div class="avatar">'+esc((p.name||'؟').charAt(0))+'</div>'
+      +'<div class="grow"><strong>'+esc(p.name)+'</strong> '+(author?badgesHtml(author.badges):'')
+      +'<div class="meta">'+esc(String(p.createdAt).slice(0,16).replace('T',' '))+'</div></div>'
+      +'<span class="pill">'+esc(KIND_LABEL[p.kind]||p.kind)+'</span>'
+      +(p.status==='pending'?'<span class="pill warn">بانتظار المراجعة</span>':'')
+      +'</div>'
+      +'<h2 style="margin-top:14px">'+esc(p.title)+'</h2>'
+      +'<div class="body">'+esc(p.body)+'</div>'+appLinks
+      +'<div class="actions">'
+      +'<button type="button" class="btn ghost small" onclick="toggleComments(\''+esc(p.id)+'\')">💬 التعليقات ('+esc(p.commentsCount||0)+')</button>'
+      +(u&&!mine?'<button type="button" class="btn ghost small" onclick="toggleFollow(\''+esc(p.userId)+'\')">'
+        +(isFollowing(p.userId)?'✓ تتابع '+esc(p.name):'➕ متابعة '+esc(p.name))+'</button>':'')
+      +(u&&!mine?'<button type="button" class="btn ghost small" onclick="reportPost(\''+esc(p.id)+'\',\''+esc(p.title).replace(/'/g,'')+'\')">🚩 إبلاغ</button>':'')
+      +'</div>'
+      +'<div id="comments-'+esc(p.id)+'" style="display:none"></div>'
+      +'</article>';
+  }).join('');
+}
+function toggleComments(postId){
+  var box=$('comments-'+postId);
+  if(box.style.display!=='none'){box.style.display='none';return;}
+  box.style.display='block';
+  box.innerHTML='<p class="meta">جاري تحميل التعليقات…</p>';
+  jsonp({action:'listPostComments',postId:postId},function(d){
+    renderComments(postId,d.comments);
+  },function(e){box.innerHTML='<p class="meta">'+esc(e.message)+'</p>';});
+}
+function renderComments(postId,comments){
+  var u=user(),box=$('comments-'+postId);
+  var list=comments.length?comments.map(function(c){
+    return '<div class="comment"><strong>'+esc(c.name)+'</strong> '+badgesHtml(c.badges)
+      +' <span class="meta">'+esc(String(c.createdAt).slice(0,16).replace('T',' '))+'</span>'
+      +'<div class="body" style="margin:6px 0">'+esc(c.body)+'</div>'
+      +(u&&u.id!==c.userId?'<button type="button" class="btn ghost small" onclick="reportComment(\''+esc(c.id)+'\')">🚩 إبلاغ عن التعليق</button>':'')
+      +'</div>';
+  }).join(''):'<p class="meta">ما في تعليقات بعد. شارك رأيك!</p>';
+  var form=u&&u.sessionToken
+    ? '<label for="cmt-'+esc(postId)+'">تعليقك</label>'
+      +'<textarea id="cmt-'+esc(postId)+'" rows="2" maxlength="1000" placeholder="اكتب تعليقك أو جوابك…"></textarea>'
+      +'<button type="button" class="btn small" style="margin-top:10px" onclick="sendComment(\''+esc(postId)+'\')">إرسال التعليق</button>'
+    : '<p class="meta"><a href="login.html?v=3">سجل دخولك</a> عشان تعلّق. اسمك وشارتك بس الحيظهروا، بريدك ما بيظهر أبداً.</p>';
+  box.innerHTML=list+form;
+}
+function sendComment(postId){
+  var body=$('cmt-'+postId).value.trim();
+  if(!body){showMsg('اكتب تعليقك أولاً.',false);return;}
+  jsonp(authParams('commentPost',{postId:postId,body:body}),function(d){
+    renderComments(postId,d.comments);
+    var p=DATA.posts.filter(function(x){return x.id===postId;})[0];
+    if(p)p.commentsCount=d.comments.length;
+  },function(e){showMsg(e.message,false);});
+}
+function toggleFollow(targetId){
+  var follow=!isFollowing(targetId);
+  jsonp(authParams('followUser',{targetUserId:targetId,follow:String(follow)}),function(d){
+    if(d.following){if(DATA.following.indexOf(targetId)===-1)DATA.following.push(targetId);}
+    else DATA.following=DATA.following.filter(function(id){return id!==targetId;});
+    showMsg(d.message,true);renderPosts();renderMembers();
+  },function(e){showMsg(e.message,false);});
+}
+function reportPost(postId,title){
+  var reason=window.prompt('سبب الإبلاغ عن المنشور «'+title+'»:');
+  if(!reason)return;
+  jsonp(authParams('reportContent',{targetType:'post',targetId:postId,targetTitle:title,reason:reason}),
+  function(d){showMsg(d.message,true);},function(e){showMsg(e.message,false);});
+}
+function reportComment(commentId){
+  var reason=window.prompt('سبب الإبلاغ عن التعليق:');
+  if(!reason)return;
+  jsonp(authParams('reportContent',{targetType:'postComment',targetId:commentId,targetTitle:'تعليق مجتمع',reason:reason}),
+  function(d){showMsg(d.message,true);},function(e){showMsg(e.message,false);});
+}
+function renderMembers(){
+  var u=user(),box=$('members');
+  if(!DATA.members.length){box.innerHTML='<p class="meta">ما في أعضاء بعد.</p>';return;}
+  var sorted=DATA.members.slice().sort(function(a,b){
+    return (b.isDeveloper?1:0)-(a.isDeveloper?1:0)||String(a.name).localeCompare(String(b.name),'ar');
+  });
+  box.innerHTML=sorted.map(function(m){
+    var mine=u&&u.id===m.id;
+    return '<div class="member"><div class="avatar">'+esc((m.name||'؟').charAt(0))+'</div>'
+      +'<div class="info"><strong>'+esc(m.name)+'</strong> '+badgesHtml(m.badges)
+      +'<div class="meta">'+esc(m.isDeveloper?'مطور معتمد':m.roleLabel||'عضو')+(mine?' · إنت':'')+'</div></div>'
+      +(u&&u.sessionToken&&!mine
+        ? '<button type="button" class="btn '+(isFollowing(m.id)?'ghost':'')+' small" onclick="toggleFollow(\''+esc(m.id)+'\')">'
+          +(isFollowing(m.id)?'✓ تتابعو':'➕ متابعة')+'</button>'
+        : '')
+      +'</div>';
+  }).join('')
+  +(!u||!u.sessionToken?'<p class="meta"><a href="login.html?v=3">سجل دخولك</a> عشان تتابع المطورين والأعضاء.</p>':'');
+}
+load();
+</script>
+</body>
+</html>
