@@ -272,7 +272,7 @@ function badgesHtml(badges){
       </div>
     </div>
     <div class="hero">
-      <div class="logo" id="logo">ت</div>
+      
       <h1 id="storeName">متجر التميز</h1>
       <p id="tagline">تطبيقات وألعاب تعليمية وعملية، جاهزة للتحميل</p>
     </div>
@@ -418,7 +418,6 @@ function applySettings(s) {
   $('storeName').textContent = name;
   $('miniName').textContent = name;
   $('footerName').textContent = name;
-  $('logo').textContent = name.charAt(0) || 'ت';
   $('tagline').textContent = s.tagline || '';
   if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) {
     document.documentElement.style.setProperty('--accent', s.accent);
@@ -486,7 +485,7 @@ function render() {
   var apps = visibleApps();
   $('notice').style.display = apps.length ? 'none' : 'block';
   if (!apps.length) {
-    $('notice').innerHTML = '<div class="empty-art">✦</div>' + (state.apps.length
+    $('notice').innerHTML = (state.apps.length
       ? 'لا توجد نتائج مطابقة لبحثك. جرّب كلمة أو تصنيفاً آخر.'
       : 'لا توجد أعمال منشورة بعد. تابعنا، أول عمل جاي قريباً.');
   }
