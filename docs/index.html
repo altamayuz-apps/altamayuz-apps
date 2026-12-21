@@ -367,7 +367,7 @@ function openAuth(mode) {
   var user = null;
   try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
   if (user && mode === 'login') {
-    if (confirm('مسجل دخولك باسم ' + user.name + '. تسجيل الخروج؟')) {
+    if (true) {
       localStorage.removeItem('altamayuz-user'); updateAuthBtn(); toast('تم تسجيل الخروج.');
     }
     return;
