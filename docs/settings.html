@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حسابي / الضبط — متجر التميز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.google.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem('altamayuz-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:#f3f8f5;color:#10231a}
+header{background:linear-gradient(135deg,#052e22,#047857 60%,#10b981);color:#fff;padding:20px 18px 34px;border-radius:0 0 34px 34px}
+header a{color:#fff;text-decoration:none;font-weight:800}
+main{max-width:760px;margin:-18px auto 40px;padding:0 14px}
+.card{background:#fff;border-radius:26px;padding:22px;box-shadow:0 18px 44px rgba(6,78,59,.14);margin-bottom:16px}
+h1{margin:0 0 6px;font-size:26px}.meta{color:#64756c;line-height:1.9}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid #d7e5dd;border-radius:14px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(16,185,129,.25);border-color:#047857}
+button{font:inherit;cursor:pointer}
+.download{display:block;width:100%;padding:15px;border:0;border-radius:16px;background:linear-gradient(135deg,#047857,#10b981);color:#fff;font-weight:800;font-size:18px;margin-top:18px}
+.download:disabled{opacity:.55}
+.member{display:flex;gap:12px;align-items:center;border-top:1px solid #e2efe7;padding:12px 0}
+.member .info{flex:1;min-width:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px;background:#e7f6ee;color:#047857}
+.badge.wait{background:#fef3c7;color:#92400e}.badge.dev{background:#dcfce7;color:#15803d}
+.msg{display:none;margin-top:14px;padding:12px;border-radius:14px;line-height:1.8;text-align:center}
+.msg.err{display:block;background:#fee2e2;color:#991b1b}.msg.ok{display:block;background:#dcfce7;color:#166534}
+
+  /* ===== Premium Design System — متجر التميز ===== */
+  :root{
+    --bg:#f4f8f5;--card:#ffffff;--text:#0d2018;--muted:#5f7268;--line:#e0ece4;
+    --accent:#047857;--accent2:#10b981;--gold:#d97706;--gold2:#fbbf24;
+    --glass:rgba(255,255,255,.72);--glass-line:rgba(255,255,255,.65);
+    --shadow:0 18px 44px rgba(6,60,42,.12);--shadow-lg:0 28px 64px rgba(6,60,42,.20);
+    --grad:linear-gradient(135deg,#034e39,#047857 52%,#10b981);
+    --grad-gold:linear-gradient(135deg,#b45309,#f59e0b 55%,#fbbf24);
+    --radius:26px;
+  }
+  html[data-theme="dark"] body,body.dark{
+    --bg:#060f0b;--card:#0d1d15;--text:#ecfdf5;--muted:#9dbbab;--line:#1c3528;
+    --accent:#10b981;--accent2:#34d399;--gold:#fbbf24;--gold2:#fde68a;
+    --glass:rgba(13,29,21,.72);--glass-line:rgba(52,211,153,.25);
+    --shadow:0 18px 44px rgba(0,0,0,.45);--shadow-lg:0 28px 64px rgba(0,0,0,.6);
+  }
+  html{scroll-behavior:smooth}
+  body{background:
+    radial-gradient(900px 460px at 88% -120px,rgba(16,185,129,.20),transparent 62%),
+    radial-gradient(700px 380px at 4% 30%,rgba(245,158,11,.10),transparent 60%),
+    var(--bg)!important;color:var(--text);transition:background .3s,color .3s}
+  ::selection{background:rgba(16,185,129,.35)}
+  :focus-visible{outline:3px solid rgba(16,185,129,.55);outline-offset:2px}
+  header{background:linear-gradient(140deg,#03231a,#04523c 45%,#047857 72%,#0d9464)!important;
+    border-radius:0 0 38px 38px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden}
+  header:before{content:'';position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(520px 260px at 82% -40px,rgba(251,191,36,.28),transparent 65%),
+               radial-gradient(420px 240px at 8% 110%,rgba(52,211,153,.30),transparent 65%)}
+  .hero{position:relative;z-index:1}
+  .hero .logo{background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.10))!important;
+    border:1px solid var(--glass-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 18px 36px rgba(0,0,0,.28);color:#fff}
+  .hero h1{background:linear-gradient(180deg,#fff,#d1fae5);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .theme{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.38)!important;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff!important;min-height:44px;
+    display:inline-flex;align-items:center;gap:6px}
+  .toolbar,.card,.sheet,.empty,.notice{background:var(--glass)!important;border:1px solid var(--glass-line)!important;
+    backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+    box-shadow:var(--shadow)!important;border-radius:var(--radius)!important;color:var(--text)}
+  .card{transition:transform .25s cubic-bezier(.2,.8,.25,1),box-shadow .25s;animation:rise .55s both}
+  .card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg)!important}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  input,select,textarea{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important;
+    border-radius:16px!important;min-height:48px}
+  input:focus,select:focus,textarea:focus{outline:3px solid rgba(16,185,129,.28)!important;border-color:var(--accent)!important}
+  .tab,.chip{background:var(--card);color:var(--text);border:1px solid var(--line);min-height:44px;transition:.22s}
+  .tab.active,.chip.active{background:var(--grad)!important;border-color:transparent!important;color:#fff!important;
+    box-shadow:0 10px 24px rgba(4,120,87,.35)}
+  .download{background:var(--grad)!important;color:#fff!important;border:0;min-height:50px;border-radius:16px!important;
+    box-shadow:0 12px 26px rgba(4,120,87,.34);transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden}
+  .download:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 16px 32px rgba(4,120,87,.42)}
+  .download:active:not(:disabled){transform:scale(.98)}
+  .details{border:1.5px solid var(--accent)!important;color:var(--accent)!important;background:transparent;
+    min-height:50px;border-radius:16px!important;display:flex;align-items:center;justify-content:center;transition:.2s;position:relative;overflow:hidden}
+  .details:hover{background:rgba(16,185,129,.12)}
+  .pill{background:rgba(16,185,129,.13)!important;color:var(--accent)!important}
+  .pill.free{background:rgba(22,163,74,.16)!important;color:#16a34a!important}
+  html[data-theme="dark"] .pill.free,body.dark .pill.free{color:#4ade80!important}
+  .pill.star{background:var(--grad-gold)!important;color:#fff!important;letter-spacing:.4px}
+  .pill.new{background:linear-gradient(135deg,#be123c,#f43f5e)!important;color:#fff!important;letter-spacing:.6px}
+  .icon,.fallback{border-radius:24px!important;box-shadow:0 12px 26px rgba(6,60,42,.20)}
+  .fallback{background:var(--grad)!important;color:#fff}
+  button,a{-webkit-tap-highlight-color:transparent}
+  .ripple-ink{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);
+    animation:ripple .55s ease-out forwards;pointer-events:none}
+  @keyframes ripple{to{transform:scale(2.6);opacity:0}}
+  /* أقسام Premium */
+  .psec{margin-top:26px;animation:rise .6s both}
+  .psec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 12px}
+  .psec-head h2{margin:0;font-size:21px;font-weight:800;display:flex;align-items:center;gap:9px}
+  .psec-head h2:before{content:'';width:6px;height:24px;border-radius:99px;background:var(--grad-gold)}
+  .psec-head span{color:var(--muted);font-size:13px;font-weight:700}
+  .rail{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 16px;scroll-snap-type:x mandatory;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .rail::-webkit-scrollbar{display:none}
+  .rail .card{min-width:248px;max-width:248px;scroll-snap-align:start}
+  .spotlight{position:relative;overflow:hidden;border-radius:32px;padding:24px;color:#fff;
+    background:linear-gradient(135deg,#03231a,#04523c 50%,#0d9464);box-shadow:var(--shadow-lg)}
+  .spotlight:before{content:'';position:absolute;inset:0;
+    background:radial-gradient(460px 240px at 85% -30px,rgba(251,191,36,.38),transparent 65%),
+               radial-gradient(380px 220px at 5% 115%,rgba(52,211,153,.4),transparent 65%)}
+  .spotlight>*{position:relative;z-index:1}
+  .spotlight .kicker{display:inline-block;background:var(--grad-gold);color:#fff;font-weight:800;
+    padding:5px 14px;border-radius:999px;font-size:13px;letter-spacing:.4px;box-shadow:0 8px 20px rgba(217,119,6,.4)}
+  .spotlight .row{display:flex;gap:18px;align-items:center;margin-top:16px;flex-wrap:wrap}
+  .spotlight .icon,.spotlight .fallback{width:112px;height:112px;border-radius:30px!important;
+    border:2px solid rgba(255,255,255,.45)}
+  .spotlight h2{margin:0 0 6px;font-size:clamp(22px,5vw,32px);line-height:1.45}
+  .spotlight p{margin:0;opacity:.92;line-height:1.9;display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;overflow:hidden;max-width:560px}
+  .spotlight .meta{color:#bbf7d0!important}
+  .spotlight .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .spotlight .download{background:#fff!important;color:#04523c!important;padding:13px 30px;box-shadow:0 14px 30px rgba(0,0,0,.28)}
+  .spotlight .details{border-color:rgba(255,255,255,.65)!important;color:#fff!important;padding:12px 24px}
+  .spotlight .details:hover{background:rgba(255,255,255,.16)}
+  /* Skeleton */
+  .skel{border-radius:var(--radius);padding:18px;background:var(--glass);border:1px solid var(--glass-line)}
+  .skel div{border-radius:14px;background:linear-gradient(100deg,var(--line) 40%,rgba(255,255,255,.55) 50%,var(--line) 60%);
+    background-size:200% 100%;animation:shimmer 1.3s infinite}
+  @keyframes shimmer{to{background-position:-200% 0}}
+  /* Bottom navigation */
+  .bottomnav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);
+    z-index:70;display:flex;gap:2px;padding:8px;border-radius:999px;background:var(--glass);
+    border:1px solid var(--glass-line);backdrop-filter:blur(18px) saturate(1.5);
+    -webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:var(--shadow-lg);max-width:94vw}
+  .bottomnav button,.bottomnav a{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;
+    font-size:12px;padding:8px 13px;border-radius:999px;display:flex;flex-direction:column;align-items:center;gap:2px;
+    text-decoration:none;cursor:pointer;transition:.22s;min-width:58px}
+  .bottomnav svg{width:22px;height:22px}
+  .bottomnav .active{background:var(--grad);color:#fff;box-shadow:0 10px 22px rgba(4,120,87,.38)}
+  body{padding-bottom:104px}
+  .empty-art{font-size:52px;line-height:1;margin-bottom:8px;opacity:.85}
+  #toast{background:linear-gradient(135deg,#03231a,#04523c)!important;border:1px solid rgba(52,211,153,.4);
+    border-radius:18px!important;box-shadow:var(--shadow-lg);text-align:center;font-weight:700}
+  .theme-fab{position:fixed;top:14px;left:14px;z-index:75;width:48px;height:48px;border-radius:50%;border:1px solid var(--glass-line);
+    background:var(--glass);color:var(--text);backdrop-filter:blur(14px);box-shadow:var(--shadow);cursor:pointer;
+    display:flex;align-items:center;justify-content:center}
+  .theme-fab svg{width:22px;height:22px}
+  @media(max-width:560px){.rail .card{min-width:228px;max-width:228px}.spotlight{padding:20px}
+    .spotlight .icon,.spotlight .fallback{width:92px;height:92px}}
+  @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}}
+
+  .card{background:var(--glass)!important;border:1px solid var(--glass-line)!important;
+    backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+    box-shadow:var(--shadow-lg)!important;color:var(--text);animation:rise .55s both}
+  .meta,.sub{color:var(--muted)!important}
+  label{color:var(--text)}
+  .app,.member{border-top-color:var(--line)!important}
+  .badge{background:rgba(16,185,129,.14)!important;color:var(--accent)!important}
+  .badge.wait{background:rgba(245,158,11,.18)!important;color:var(--gold)!important}
+  .badge.pub,.badge.dev{background:rgba(22,163,74,.16)!important;color:#16a34a!important}
+  html[data-theme="dark"] .badge.pub,html[data-theme="dark"] .badge.dev{color:#4ade80!important}
+  .btn{border:1.5px solid var(--accent)!important;color:var(--accent)!important;background:transparent!important}
+  .msg{border-radius:16px!important;font-weight:700}
+
+  .info-row{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
+  .info-row b{color:var(--muted)}
+  .info-row span{font-weight:800;word-break:break-all}
+  .logout-btn{display:block;width:100%;padding:15px;border-radius:16px;font-weight:800;font-size:18px;margin-top:18px;
+    border:1.5px solid #e11d48;background:transparent;color:#e11d48;cursor:pointer;min-height:50px}
+  html[data-theme="dark"] .logout-btn,body.dark .logout-btn{color:#fb7185;border-color:#fb7185}
+  .logout-btn:hover{background:rgba(225,29,72,.10)}
+</style>
+</head>
+<body>
+<header><a href="./">← العودة إلى المتجر</a></header>
+<main>
+  <section class="card" id="gate"><p class="meta">جاري تحميل حسابك…</p></section>
+
+  <section class="card" id="profileCard" style="display:none">
+    <h1>حسابي / الضبط</h1>
+    <div id="profileInfo"></div>
+    <label for="name">الاسم</label>
+    <input id="name" maxlength="80" autocomplete="name" placeholder="اسمك">
+    <button class="download" id="saveName" type="button">حفظ الاسم</button>
+    <div id="nameMsg" class="msg"></div>
+  </section>
+
+  <section class="card" id="passwordCard" style="display:none">
+    <h1>تغيير كلمة المرور</h1>
+    <p class="meta">اكتب كلمة المرور الحالية والجديدة. كلمة المرور ما بتتخزن ولا بتظهر لأي زول.</p>
+    <label for="currentPassword">كلمة المرور الحالية</label>
+    <input id="currentPassword" type="password" autocomplete="current-password" placeholder="الحالية">
+    <label for="newPassword">كلمة المرور الجديدة</label>
+    <input id="newPassword" type="password" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+    <label for="confirmPassword">تأكيد كلمة المرور الجديدة</label>
+    <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="اكتبها تاني">
+    <button class="download" id="savePassword" type="button">تغيير كلمة المرور</button>
+    <div id="passMsg" class="msg"></div>
+  </section>
+
+  <section class="card" id="logoutCard" style="display:none">
+    <h1>تسجيل الخروج</h1>
+    <p class="meta">حيتمسح دخولك من الجهاز دا وترجع زائر. حسابك وبريدك زي ما هم.</p>
+    <button class="logout-btn" id="logoutBtn" type="button">تسجيل الخروج</button>
+  </section>
+</main>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+function $(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function user(){try{return JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){return null;}}
+function saveUser(u){try{localStorage.setItem('altamayuz-user',JSON.stringify(u));}catch(e){}}
+function showMsg(id,text,ok){var m=$(id);m.textContent=text;m.className='msg '+(ok?'ok':'err');}
+function jsonp(params,ok,fail){
+  var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
+  window[cb]=function(d){done=true;cleanup();if(d&&d.error)fail(new Error(d.error));else ok(d);};
+  function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
+  script.onerror=function(){if(!done){cleanup();fail(new Error('تعذّر الاتصال.'));}};
+  script.src=API_URL+'?format=jsonp&callback='+cb+'&'+Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  document.body.appendChild(script);
+  setTimeout(function(){if(!done){cleanup();fail(new Error('انتهت مهلة الاتصال.'));}},25000);
+}
+async function sha256(text){
+  if(window.crypto&&crypto.subtle){
+    var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+  }
+  var h1=0xdeadbeef,h2=0x41c6ce57,out='';
+  for(var r=0;r<8;r++){
+    for(var i=0;i<text.length;i++){var ch=text.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    out+=(h2>>>0).toString(16).padStart(8,'0');
+  }
+  return out;
+}
+function roleLabel(u){
+  if(u.role==='admin')return 'أدمن (صاحب المتجر)';
+  if(u.role==='developer'&&u.devStatus==='approved')return 'مطور معتمد';
+  return 'عضو';
+}
+function devLabel(u){
+  if(u.role==='admin')return 'صاحب المتجر';
+  if(u.devStatus==='approved')return 'مطور معتمد، تقدر ترفع أعمالك';
+  if(u.devStatus==='pending')return 'طلبك قيد المراجعة';
+  if(u.devStatus==='rejected')return 'الطلب السابق لم يُقبل، تقدر تقدم من جديد';
+  return 'ما قدمت لصلاحية مطور';
+}
+function render(){
+  var u=user();
+  if(!u){
+    $('gate').innerHTML='<h1>حسابي / الضبط</h1><p class="meta">سجل دخولك أولاً عشان تضبط حسابك.</p>'
+      +'<p class="meta"><a href="login.html?v=3" style="color:#047857;font-weight:800">تسجيل الدخول / إنشاء حساب</a></p>';
+    return;
+  }
+  $('gate').innerHTML='<h1>مرحباً يا '+esc(u.name)+'</h1><p class="meta">دي صفحة ضبط حسابك في متجر التميز.</p>'
+    +(u.sessionToken?'':'<p class="meta">جلستك قديمة: سجل خروجك ودخولك من جديد عشان تقدر تغيّر الاسم وكلمة المرور.</p>');
+  $('profileInfo').innerHTML=
+    '<div class="info-row"><b>الاسم</b><span>'+esc(u.name)+'</span></div>'
+    +'<div class="info-row"><b>البريد الإلكتروني</b><span>'+esc(u.email||'')+'</span></div>'
+    +'<div class="info-row"><b>الدور</b><span>'+esc(roleLabel(u))+'</span></div>'
+    +'<div class="info-row"><b>صلاحية المطور</b><span>'+esc(devLabel(u))+'</span></div>'
+    +'<p class="meta">البريد ما بيتغير من هنا، وهو وسيلة دخولك واستلام رسائل المتجر.</p>';
+  $('name').value=u.name||'';
+  $('profileCard').style.display='block';
+  $('passwordCard').style.display='block';
+  $('logoutCard').style.display='block';
+}
+$('saveName').addEventListener('click',function(){
+  var u=user(),name=$('name').value.trim();
+  if(!u||!u.sessionToken){showMsg('nameMsg','سجل خروجك ودخولك من جديد أولاً.');return;}
+  if(!name){showMsg('nameMsg','أدخل الاسم.');return;}
+  $('saveName').disabled=true;showMsg('nameMsg','جاري الحفظ…',true);
+  jsonp({action:'updateProfile',userId:u.id,sessionToken:u.sessionToken||'',name:name},
+    function(r){$('saveName').disabled=false;if(r.user)saveUser(r.user);render();showMsg('nameMsg',r.message||'تم حفظ اسمك الجديد.',true);},
+    function(err){$('saveName').disabled=false;showMsg('nameMsg',err&&err.message?err.message:'تعذّر حفظ الاسم.');});
+});
+$('savePassword').addEventListener('click',async function(){
+  var u=user();
+  var current=$('currentPassword').value,next=$('newPassword').value,confirm=$('confirmPassword').value;
+  if(!u||!u.sessionToken){showMsg('passMsg','سجل خروجك ودخولك من جديد أولاً.');return;}
+  if(!current){showMsg('passMsg','أدخل كلمة المرور الحالية.');return;}
+  if(next.length<6){showMsg('passMsg','كلمة المرور الجديدة 6 أحرف على الأقل.');return;}
+  if(next!==confirm){showMsg('passMsg','تأكيد كلمة المرور ما مطابق للجديدة.');return;}
+  if(next===current){showMsg('passMsg','كلمة المرور الجديدة نفس الحالية. اختر كلمة مختلفة.');return;}
+  $('savePassword').disabled=true;showMsg('passMsg','جاري التغيير…',true);
+  try{
+    var email=String(u.email||'').toLowerCase();
+    var currentHash=await sha256(email+':'+current);
+    var newHash=await sha256(email+':'+next);
+    jsonp({action:'changePassword',userId:u.id,sessionToken:u.sessionToken||'',currentPasswordHash:currentHash,newPasswordHash:newHash},
+      function(r){
+        $('savePassword').disabled=false;
+        if(r.user)saveUser(r.user);
+        $('currentPassword').value='';$('newPassword').value='';$('confirmPassword').value='';
+        render();showMsg('passMsg',r.message||'تم تغيير كلمة المرور.',true);
+      },
+      function(err){$('savePassword').disabled=false;showMsg('passMsg',err&&err.message?err.message:'تعذّر تغيير كلمة المرور.');});
+  }catch(e){$('savePassword').disabled=false;showMsg('passMsg','تعذّر تغيير كلمة المرور. جرّب تاني.');}
+});
+$('logoutBtn').addEventListener('click',function(){
+  try{localStorage.removeItem('altamayuz-user');}catch(e){}
+  window.location.href='./';
+});
+render();
+</script>
+
+<button class="theme-fab" type="button" aria-label="تبديل الوضع الليلي والنهاري" onclick="togglePremiumTheme()">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+</button>
+<script>
+function togglePremiumTheme(){
+  var dark=document.documentElement.getAttribute('data-theme')==='dark';
+  if(dark){document.documentElement.removeAttribute('data-theme');document.body.classList.remove('dark');}
+  else{document.documentElement.setAttribute('data-theme','dark');document.body.classList.add('dark');}
+  try{localStorage.setItem('altamayuz-theme',dark?'light':'dark');}catch(e){}
+}
+try{if(localStorage.getItem('altamayuz-theme')==='dark')document.body.classList.add('dark');}catch(e){}
+document.addEventListener('pointerdown',function(e){
+  var t=e.target.closest?e.target.closest('.download,.details,.tab,.chip,button'):null;
+  if(!t||getComputedStyle(t).position==='static'&&!t.classList.contains('download')&&!t.classList.contains('details'))return;
+  var r=t.getBoundingClientRect(),ink=document.createElement('span');ink.className='ripple-ink';
+  var d=Math.max(r.width,r.height);ink.style.width=ink.style.height=d+'px';
+  ink.style.right=(r.right-e.clientX-d/2)+'px';ink.style.top=(e.clientY-r.top-d/2)+'px';
+  if(getComputedStyle(t).overflow!=='hidden')t.style.overflow='hidden';
+  if(getComputedStyle(t).position==='static')t.style.position='relative';
+  t.appendChild(ink);setTimeout(function(){ink.remove();},600);
+});
+</script>
+</body>
+</html>

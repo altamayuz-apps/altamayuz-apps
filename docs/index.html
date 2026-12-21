@@ -233,6 +233,18 @@
     background:var(--glass);color:var(--text);backdrop-filter:blur(14px);box-shadow:var(--shadow);cursor:pointer;
     display:flex;align-items:center;justify-content:center}
   .theme-fab svg{width:22px;height:22px}
+  .accountbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--glass);
+    border:1px solid var(--glass-line);backdrop-filter:blur(16px) saturate(1.4);
+    -webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:var(--shadow);
+    border-radius:var(--radius);padding:14px 16px}
+  .accountbar .who{flex:1;min-width:160px;font-weight:800}
+  .accountbar .who span{display:block;color:var(--muted);font-weight:700;font-size:13px}
+  .accountbar a,.accountbar button{min-height:48px;padding:12px 20px;border-radius:16px;font:inherit;
+    font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+  .settings-link{background:var(--grad);color:#fff!important;box-shadow:0 12px 26px rgba(4,120,87,.34)}
+  .logout-btn{border:1.5px solid #e11d48;background:transparent;color:#e11d48}
+  html[data-theme="dark"] .logout-btn,body.dark .logout-btn{color:#fb7185;border-color:#fb7185}
+  .logout-btn:hover{background:rgba(225,29,72,.10)}
   @media(max-width:560px){.rail .card{min-width:228px;max-width:228px}.spotlight{padding:20px}
     .spotlight .icon,.spotlight .fallback{width:92px;height:92px}}
   @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}
@@ -259,7 +271,8 @@
 
 <main class="wrap">
   <section class="toolbar">
-    <a href="login.html?v=3" style="display:block;text-align:center;background:linear-gradient(135deg,#047857,#10b981);color:#fff;text-decoration:none;font-weight:800;font-size:18px;padding:14px;border-radius:16px;margin-bottom:12px;box-shadow:0 10px 22px rgba(4,120,87,.28)">تسجيل الدخول / إنشاء حساب</a>
+    <a id="bigAuthBtn" href="login.html?v=3" style="display:block;text-align:center;background:linear-gradient(135deg,#047857,#10b981);color:#fff;text-decoration:none;font-weight:800;font-size:18px;padding:14px;border-radius:16px;margin-bottom:12px;box-shadow:0 10px 22px rgba(4,120,87,.28)">تسجيل الدخول / إنشاء حساب</a>
+    <div id="accountBox" style="margin-bottom:12px"></div>
     <div id="devBox" style="margin-bottom:12px"></div>
     <div id="msgBox" style="margin-bottom:12px"></div>
     <div class="searchrow">
@@ -335,7 +348,7 @@
   <button type="button" data-nav="تطبيق" onclick="navGo('تطبيق',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>التطبيقات</button>
   <button type="button" data-nav="لعبة" onclick="navGo('لعبة',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z"/><path d="M7 12h.01M17 12h.01"/></svg>الألعاب</button>
   <button type="button" data-nav="كتاب" onclick="navGo('كتاب',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>الكتب</button>
-  <a href="login.html?v=3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>حسابي</a>
+  <a id="navAccount" href="login.html?v=3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>حسابي</a>
 </nav>
 <div id="toast"></div>
 
@@ -567,9 +580,7 @@ function openAuth(mode) {
   var user = null;
   try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
   if (user && mode === 'login') {
-    if (confirm('مسجل دخولك باسم ' + user.name + '. تسجيل الخروج؟')) {
-      localStorage.removeItem('altamayuz-user'); updateAuthBtn(); renderDevBox(); renderMsgBox(); toast('تم تسجيل الخروج.');
-    }
+    logout();
     return;
   }
   authMode = mode || 'login'; renderAuth();
@@ -584,10 +595,34 @@ function renderAuth() {
   $('authSubmit').textContent = reg ? 'إنشاء الحساب' : 'دخول';
   $('authSwitch').textContent = reg ? 'عندي حساب، تسجيل الدخول' : 'إنشاء حساب جديد';
 }
+function logout() {
+  try { localStorage.removeItem('altamayuz-user'); } catch (e) {}
+  updateAuthBtn(); renderDevBox(); renderMsgBox();
+  toast('تم تسجيل الخروج. مرحباً بيك كزائر.');
+}
+function renderAccountBox() {
+  var box = $('accountBox'); if (!box) return;
+  var user = null;
+  try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
+  if (!user) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="accountbar"><div class="who">مرحباً يا ' + esc(user.name)
+    + '<span>' + esc(user.email || '') + '</span></div>'
+    + '<a class="settings-link" href="settings.html">حسابي / الضبط</a>'
+    + '<button class="logout-btn" type="button" onclick="logout()">تسجيل الخروج</button></div>';
+}
 function updateAuthBtn() {
   var user = null;
   try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
   $('authBtn').textContent = user ? user.name : 'تسجيل الدخول';
+  $('authBtn').href = user ? 'settings.html' : 'login.html?v=3';
+  var big = $('bigAuthBtn');
+  if (big) {
+    big.href = user ? 'settings.html' : 'login.html?v=3';
+    big.textContent = user ? 'حسابي / الضبط' : 'تسجيل الدخول / إنشاء حساب';
+  }
+  var nav = $('navAccount');
+  if (nav) nav.href = user ? 'settings.html' : 'login.html?v=3';
+  renderAccountBox();
 }
 async function sha256(text) {
   var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));

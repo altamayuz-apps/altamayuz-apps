@@ -188,7 +188,7 @@ input{width:100%;padding:12px;border:1px solid #d7e5dd;border-radius:14px;font:i
 </style>
 </head>
 <body>
-<header><a href="./">← العودة إلى المتجر</a></header>
+<header><a href="./">← العودة إلى المتجر</a><span id="accountLinks"></span></header>
 <main><section class="card" id="box"><p class="meta">جاري تحميل تفاصيل التطبيق…</p></section></main>
 <div id="lightbox" onclick="this.classList.remove('open')"><img id="lightboxImg" alt="صورة العمل" loading="lazy" decoding="async"></div>
 <div id="toast"></div>
@@ -324,6 +324,22 @@ document.addEventListener('pointerdown',function(e){
   if(getComputedStyle(t).position==='static')t.style.position='relative';
   t.appendChild(ink);setTimeout(function(){ink.remove();},600);
 });
+</script>
+
+<script>
+(function(){
+  var u=null;try{u=JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){}
+  var slot=document.getElementById('accountLinks');
+  if(u&&slot){
+    slot.innerHTML='<a href="settings.html" style="margin-inline-start:14px">حسابي / الضبط</a>'
+      +'<a href="#" id="logoutLink" style="margin-inline-start:14px">تسجيل الخروج</a>';
+    document.getElementById('logoutLink').addEventListener('click',function(e){
+      e.preventDefault();
+      try{localStorage.removeItem('altamayuz-user');}catch(err){}
+      window.location.href='./';
+    });
+  }
+})();
 </script>
 </body>
 </html>
