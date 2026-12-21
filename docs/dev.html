@@ -189,7 +189,11 @@ button{font:inherit;cursor:pointer}
     <label for="name" id="nameLabel">اسم التطبيق *</label>
     <input id="name" maxlength="100" placeholder="اسم التطبيق أو اللعبة أو الكتاب">
     <label for="type">النوع</label>
-    <select id="type" onchange="renderType()"><option value="تطبيق">تطبيق</option><option value="لعبة">لعبة</option><option value="كتاب">كتاب إلكتروني (PDF)</option><option value="خلفية">خلفية Wallpaper</option><option value="ثيم">ثيم Theme</option></select>
+    <select id="type" onchange="renderType()"><option value="تطبيق">تطبيق</option><option value="لعبة">لعبة</option><option value="كتاب">كتاب إلكتروني (PDF)</option><option value="خلفية">خلفية Wallpaper</option><option value="ثيم">ثيم Theme</option><option value="أداة ذكاء اصطناعي">أداة ذكاء اصطناعي AI</option></select>
+    <div id="aiCatRow" style="display:none">
+      <label for="aiCategory">تصنيف الذكاء الاصطناعي</label>
+      <select id="aiCategory"><option>توليد الصور</option><option>إنشاء الفيديو</option><option>البرمجة</option><option>تحويل النص إلى صوت</option><option>الترجمة</option><option>إنشاء التطبيقات</option><option>المحادثة الذكية</option></select>
+    </div>
     <label for="category">التصنيف</label>
     <input id="category" maxlength="60" placeholder="تعليم، أدوات، ألعاب…">
     <label for="description">الوصف</label>
@@ -268,7 +272,7 @@ function renderMyApps(){
   if(!myApps.length){$('myApps').innerHTML='<p class="meta">ما رفعت أي عمل بعد.</p>';return;}
   $('myApps').innerHTML=myApps.map(function(a,i){
     return '<div class="app">'+(a.iconUrl?'<img src="'+esc(a.iconUrl)+'" alt="" loading="lazy" decoding="async">':'')
-      +'<div style="flex:1"><b>'+esc(a.name)+'</b> <span class="badge wait">'+esc(a.type==='كتاب'?'كتاب إلكتروني (PDF)':a.type==='خلفية'?'خلفية Wallpaper':a.type==='ثيم'?'ثيم Theme':(a.type||'تطبيق'))+'</span><div class="meta">الإصدار '+esc(a.version||'—')+' · '+esc(a.size||'—')+' · التحميلات '+esc(a.downloads||0)+'</div>'
+      +'<div style="flex:1"><b>'+esc(a.name)+'</b> <span class="badge wait">'+esc(a.type==='كتاب'?'كتاب إلكتروني (PDF)':a.type==='خلفية'?'خلفية Wallpaper':a.type==='ثيم'?'ثيم Theme':a.type==='أداة ذكاء اصطناعي'?'أداة ذكاء اصطناعي AI':(a.type||'تطبيق'))+'</span><div class="meta">الإصدار '+esc(a.version||'—')+' · '+esc(a.size||'—')+' · التحميلات '+esc(a.downloads||0)+'</div>'
       +'<span class="badge '+(a.published?'pub':'wait')+'">'+(a.published?'منشور':'بانتظار مراجعة صاحب المتجر')+'</span></div>'
       +'<button class="btn" type="button" onclick="editApp('+i+')">تعديل</button></div>';
   }).join('');
@@ -363,7 +367,7 @@ function renderAnalytics(list,totals){
     var chk=parseCheck(a);
     var kind=checkKindLabel(chk.kind);
     return '<div class="app analytics-app">'+(a.iconUrl?'<img src="'+esc(a.iconUrl)+'" alt="" loading="lazy" decoding="async">':'')
-      +'<div style="flex:1"><b>'+esc(a.name)+'</b> <span class="badge wait">'+esc(a.type==='كتاب'?'كتاب إلكتروني (PDF)':a.type==='خلفية'?'خلفية Wallpaper':a.type==='ثيم'?'ثيم Theme':(a.type||'تطبيق'))+'</span>'
+      +'<div style="flex:1"><b>'+esc(a.name)+'</b> <span class="badge wait">'+esc(a.type==='كتاب'?'كتاب إلكتروني (PDF)':a.type==='خلفية'?'خلفية Wallpaper':a.type==='ثيم'?'ثيم Theme':a.type==='أداة ذكاء اصطناعي'?'أداة ذكاء اصطناعي AI':(a.type||'تطبيق'))+'</span>'
       +(a.published!=null?' <span class="badge '+(a.published?'pub':'wait')+'">'+(a.published?'منشور':'بانتظار مراجعة صاحب المتجر')+'</span>':'')
       +'<div class="meta">التحميلات: <b>'+statText(a.downloads)+'</b> · المشاهدات: <b>'+statText(a.views)+'</b>'
       +' · التقييم: <b>'+(Number(a.ratingCount)>0?'★ '+fmtRating(a.ratingAverage)+' ('+fmtNum(a.ratingCount)+' تقييم)':'لا تقييمات بعد')+'</b>'
@@ -416,7 +420,7 @@ function sendDevNotify(){
 function editApp(i){
   var a=myApps[i];if(!a)return;
   $('appId').value=a.id;$('name').value=a.name||'';
-  $('type').value=(['لعبة','كتاب','خلفية','ثيم'].indexOf(a.type)!==-1)?a.type:'تطبيق';renderType();$('category').value=a.category||'';$('description').value=a.description||'';
+  $('type').value=(['لعبة','كتاب','خلفية','ثيم','أداة ذكاء اصطناعي'].indexOf(a.type)!==-1)?a.type:'تطبيق';renderType();$('category').value=a.category||'';var aiM=String(a.category||'').match(/^ذكاء اصطناعي:\s*(.+)$/);if(aiM)$('aiCategory').value=aiM[1];$('description').value=a.description||'';
   $('version').value=a.version||'';$('price').value=a.price||'مجاني';
   $('formTitle').textContent='تعديل: '+a.name;
   $('cancelEdit').style.display='inline-block';
@@ -432,12 +436,14 @@ function resetForm(){
 function isBook(){return $('type').value==='كتاب';}
 function isWallpaper(){return $('type').value==='خلفية';}
 function isTheme(){return $('type').value==='ثيم';}
-function typeLabel(){return isBook()?'الكتاب':isWallpaper()?'الخلفية':isTheme()?'الثيم':'التطبيق';}
+function isAi(){return $('type').value==='أداة ذكاء اصطناعي';}
+function typeLabel(){return isAi()?'أداة الذكاء الاصطناعي':isBook()?'الكتاب':isWallpaper()?'الخلفية':isTheme()?'الثيم':'التطبيق';}
 function maxFile(){return isWallpaper()?MAX_WALLPAPER:isTheme()?MAX_THEME:isBook()?MAX_PDF:MAX_APK;}
 function renderType(){
   $('nameLabel').textContent='اسم '+typeLabel()+' *';
-  $('fileLabel').textContent=isWallpaper()?'صورة الخلفية JPG/PNG/WEBP من جهازك * (حتى 10 ميغابايت)':isTheme()?'ملف الثيم ZIP من جهازك * (حتى 25 ميغابايت)':isBook()?'ملف الكتاب PDF من جهازك * (حتى 25 ميغابايت)':'ملف APK من جهازك * (حتى 25 ميغابايت)';
-  $('apk').accept=isWallpaper()?'.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp':isTheme()?'.zip,application/zip':isBook()?'.pdf,application/pdf':'.apk,application/vnd.android.package-archive';
+  $('aiCatRow').style.display=isAi()?'block':'none';
+  $('fileLabel').textContent=isAi()?'ملف أداة الذكاء الاصطناعي APK/ZIP/PDF/صورة من جهازك * (حتى 25 ميغابايت، الصور 10)':isWallpaper()?'صورة الخلفية JPG/PNG/WEBP من جهازك * (حتى 10 ميغابايت)':isTheme()?'ملف الثيم ZIP من جهازك * (حتى 25 ميغابايت)':isBook()?'ملف الكتاب PDF من جهازك * (حتى 25 ميغابايت)':'ملف APK من جهازك * (حتى 25 ميغابايت)';
+  $('apk').accept=isAi()?'.apk,.zip,.pdf,.jpg,.jpeg,.png,.webp':isWallpaper()?'.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp':isTheme()?'.zip,application/zip':isBook()?'.pdf,application/pdf':'.apk,application/vnd.android.package-archive';
   $('iconLabel').textContent=isBook()?'غلاف الكتاب (اختياري، حتى 2 ميغابايت)':isTheme()?'صورة معاينة الثيم (اختيارية، حتى 2 ميغابايت)':isWallpaper()?'صورة معاينة مصغرة (اختيارية، حتى 2 ميغابايت)':'الأيقونة (اختيارية، حتى 2 ميغابايت)';
   $('submit').textContent='رفع '+typeLabel();
 }
@@ -458,14 +464,15 @@ $('submit').addEventListener('click',async function(){
   if(apkFile&&isBook()&&!/\.pdf$/i.test(apkFile.name)){showMsg('ملف الكتاب لازم يكون PDF.');return;}
   if(apkFile&&isWallpaper()&&!/\.(jpe?g|png|webp)$/i.test(apkFile.name)){showMsg('الخلفية لازم تكون صورة JPG أو PNG أو WEBP.');return;}
   if(apkFile&&isTheme()&&!/\.zip$/i.test(apkFile.name)){showMsg('ملف الثيم لازم يكون ZIP.');return;}
-  if(apkFile&&!isBook()&&!isWallpaper()&&!isTheme()&&!/\.apk$/i.test(apkFile.name)){showMsg('الملف لازم يكون APK.');return;}
+  if(apkFile&&isAi()&&!/\.(apk|zip|pdf|jpe?g|png|webp)$/i.test(apkFile.name)){showMsg('ملف أداة الذكاء الاصطناعي لازم يكون APK أو ZIP أو PDF أو صورة.');return;}
+  if(apkFile&&!isBook()&&!isWallpaper()&&!isTheme()&&!isAi()&&!/\.apk$/i.test(apkFile.name)){showMsg('الملف لازم يكون APK.');return;}
   if(apkFile&&apkFile.size>maxFile()){showMsg('الملف أكبر من الحد المسموح ('+Math.round(maxFile()/1024/1024)+' ميغابايت). صغّرو أو تواصل مع صاحب المتجر.');return;}
   if(iconFile&&iconFile.size>MAX_ICON){showMsg('الأيقونة أكبر من 2 ميغابايت.');return;}
   $('submit').disabled=true;showMsg('جاري رفع '+typeLabel()+'… ما تقفل الصفحة.',true);
   try{
     var payload={
       userId:u.id,sessionToken:u.sessionToken||'',appId:$('appId').value,
-      name:name,type:$('type').value,category:$('category').value.trim(),
+      name:name,type:$('type').value,category:$('category').value.trim(),aiCategory:isAi()?$('aiCategory').value:'',
       description:$('description').value.trim(),version:$('version').value.trim()||'1.0',
       price:$('price').value.trim()||'مجاني'
     };
