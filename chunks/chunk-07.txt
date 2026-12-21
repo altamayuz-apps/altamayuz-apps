@@ -1,0 +1,150 @@
+  createReport_(user, 'app', app.id, app.name, reason);
+  try {
+    MailApp.sendEmail({
+      to: ADMIN_EMAIL,
+      replyTo: user.email,
+      subject: 'بلاغ عن تطبيق في متجر التميز: ' + app.name,
+      body: 'العضو ' + user.name + ' بلّغ عن التطبيق «' + app.name +
+        '» (المعرّف: ' + app.id + ').\n\nسبب البلاغ:\n' + reason +
+        '\n\nراجع البلاغ من مركز تحكم المدير.'
+    });
+  } catch (e) { /* البلاغ محفوظ في المتجر حتى لو تعذر البريد */ }
+  return { ok: true, message: 'وصل بلاغك لصاحب المتجر. شكراً لتنبيهك.' };
+}
+
+/** إحصائيات المطور عن أعماله هو: تحميلات ومشاهدات وتقييمات وفحص الملف. */
+function devStats(params) {
+  const user = requireUploader_(params.userId, params.sessionToken);
+  ensureOwnerColumn_();
+  const stats = ratingStatsByApp_();
+  const rows = getAppsSheet_().getDataRange().getValues();
+  const apps = [];
+  let totalDownloads = 0, totalViews = 0;
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][1]) continue;
+    const app = rowToApp_(rows[i]);
+    if (!ownsApp_(user, app)) continue;
+    const st = stats[app.id] || { total: 0, count: 0, reviews: 0 };
+    let apkCheck = null;
+    try { apkCheck = app.apkCheck ? JSON.parse(app.apkCheck) : null; } catch (e) { apkCheck = app.apkCheck; }
+    totalDownloads += app.downloads;
+    totalViews += app.views;
+    apps.push({
+      id: app.id, name: app.name, type: app.type, published: app.published,
+      downloads: app.downloads, views: app.views,
+      ratingAverage: st.count ? Math.round(st.total / st.count * 10) / 10 : 0,
+      ratingCount: st.count, reviewsCount: st.reviews,
+      apkCheck: apkCheck, updatedAt: app.updatedAt
+    });
+  }
+  return {
+    ok: true, apps: apps,
+    totals: { appsCount: apps.length, totalDownloads: totalDownloads, totalViews: totalViews }
+  };
+}
+
+const NOTIFICATION_HEADERS = ['id', 'appId', 'userId', 'title', 'message', 'createdAt'];
+function getNotificationsSheet_(create) {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName('Notifications');
+  if (!sheet) {
+    if (!create) return null;
+    sheet = ss.insertSheet('Notifications');
+    sheet.appendRow(NOTIFICATION_HEADERS);
+  }
+  ensureHeaders_(sheet, NOTIFICATION_HEADERS);
+  return sheet;
+}
+
+/** مطور يرسل إشعار تحديث عن تطبيقه هو فقط، ويُخزَّن في ورقة Notifications. */
+function devNotify(params) {
+  const user = requireUploader_(params.userId, params.sessionToken);
+  const id = String(params.appId || params.id || '').trim().slice(0, 100);
+  if (!id) throw new Error('اختر التطبيق أولاً.');
+  const title = cleanText_(params.title, 120);
+  const message = cleanMessage_(params.message, 1000);
+  if (!title) throw new Error('اكتب عنوان الإشعار.');
+  if (!message) throw new Error('اكتب نص الإشعار.');
+  const rows = getAppsSheet_().getDataRange().getValues();
+  let app = null;
+  for (let i = 1; i < rows.length; i++) {
+    const candidate = rowToApp_(rows[i]);
+    if (candidate.id === id) { app = candidate; break; }
+  }
+  if (!app) throw new Error('لم يتم العثور على التطبيق.');
+  if (!ownsApp_(user, app)) throw new Error('ما تقدر ترسل إشعاراً عن تطبيق زول تاني.');
+  const notification = {
+    id: Utilities.getUuid(), appId: app.id, userId: user.id,
+    title: title, message: message, createdAt: new Date().toISOString()
+  };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getNotificationsSheet_(true).appendRow([
+      notification.id, notification.appId, notification.userId,
+      notification.title, notification.message, notification.createdAt
+    ]);
+  } finally { lock.releaseLock(); }
+  return {
+    ok: true, id: notification.id, appId: app.id, createdAt: notification.createdAt,
+    message: 'تم نشر إشعار التحديث عن «' + app.name + '».'
+  };
+}
+
+/** أحدث إشعارات التحديث للعامة: اسم التطبيق واسم المطور فقط، دون أي بريد. */
+function listNotifications(params) {
+  const limit = Math.max(1, Math.min(50, Math.round(Number(params && params.limit) || 20)));
+  const sheet = getNotificationsSheet_(false);
+  if (!sheet) return { ok: true, notifications: [] };
+  const appNames = {};
+  try {
+    const appRows = getAppsSheet_().getDataRange().getValues();
+    for (let i = 1; i < appRows.length; i++) {
+      appNames[String(appRows[i][0])] = String(appRows[i][1] || '');
+    }
+  } catch (e) { /* اسم التطبيق اختياري */ }
+  const authorNames = {};
+  try {
+    const userRows = getUsersSheet_().getDataRange().getValues();
+    for (let i = 1; i < userRows.length; i++) {
+      authorNames[String(userRows[i][0])] = String(userRows[i][1] || '');
+    }
+  } catch (e) { /* اسم المطور اختياري */ }
+  const rows = sheet.getDataRange().getValues();
+  const notifications = [];
+  for (let i = rows.length - 1; i >= 1 && notifications.length < limit; i--) {
+    if (!rows[i][0]) continue;
+    notifications.push({
+      id: String(rows[i][0]),
+      appId: String(rows[i][1] || ''),
+      appName: appNames[String(rows[i][1] || '')] || '',
+      authorName: authorNames[String(rows[i][2] || '')] || '',
+      title: String(rows[i][3] || ''),
+      message: String(rows[i][4] || ''),
+      createdAt: rows[i][5] instanceof Date ? rows[i][5].toISOString() : String(rows[i][5] || '')
+    });
+  }
+  return { ok: true, notifications: notifications };
+}
+
+function getDevFolder_() {
+  const folders = DriveApp.getFoldersByName(DEV_FOLDER_NAME);
+  return folders.hasNext() ? folders.next() : DriveApp.createFolder(DEV_FOLDER_NAME);
+}
+function decodeBase64File_(base64, maxBytes, label) {
+  const clean = String(base64 || '').replace(/^data:[^;]+;base64,/, '').replace(/\s/g, '');
+  if (!clean) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(clean)) throw new Error(label + ' غير صالح.');
+  const approxBytes = Math.floor(clean.length * 3 / 4);
+  if (approxBytes > maxBytes) {
+    throw new Error(label + ' أكبر من الحد المسموح (' + Math.round(maxBytes / 1024 / 1024) + ' ميغابايت).');
+  }
+  const bytes = Utilities.base64Decode(clean);
+  if (bytes.length > maxBytes) throw new Error(label + ' أكبر من الحد المسموح.');
+  return bytes;
+}
+function saveDriveBytes_(bytes, fileName, mimeType) {
+  const safeName = cleanText_(fileName, 120).replace(/[\\/:*?"<>|]/g, '_') || 'file';
+  const file = getDevFolder_().createFile(Utilities.newBlob(bytes, mimeType, safeName));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { id: file.getId(), size: bytes.length };

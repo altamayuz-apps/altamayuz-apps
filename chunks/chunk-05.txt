@@ -1,0 +1,150 @@
+      id: viewer.id, role: viewer.role, roleLabel: viewer.roleLabel,
+      permissions: viewer.permissions, isSuperAdmin: viewer.role === 'super_admin'
+    }
+  };
+}
+/** الأدمن يراسل عضواً محدداً بـmemberId (userId هنا هوية الأدمن للجلسة). */
+function sendToMember(params) {
+  requireManageUsers_(params.userId, params.sessionToken);
+  const mail = readMailFields_(params);
+  const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
+  if (!memberId) throw new Error('اختر العضو أولاً.');
+  const member = findUserById_(memberId);
+  if (!member || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(member.email || ''))) {
+    throw new Error('العضو غير موجود أو بريده غير صالح.');
+  }
+  MailApp.sendEmail({
+    to: member.email,
+    replyTo: ADMIN_EMAIL,
+    subject: 'رسالة من صاحب متجر التميز — ' + mail.subject,
+    body: 'مرحباً يا ' + member.name + '،\n\n' + mail.message +
+      '\n\nمع تحيات صاحب متجر التميز.\nللرد، رد على هذا البريد مباشرة.'
+  });
+  return { ok: true, message: 'تم إرسال الرسالة إلى ' + member.name + '.' };
+}
+
+/* الأدمن يعيّن أوسمة عضو محدد من القائمة المعرفة فقط. */
+function setBadges(params) {
+  requireManageUsers_(params.userId, params.sessionToken);
+  const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
+  if (!memberId) throw new Error('اختر العضو أولاً.');
+  let requested = params.badges;
+  if (typeof requested === 'string') {
+    try { requested = JSON.parse(requested); }
+    catch (e) { requested = requested.split(','); }
+  }
+  const ids = parseBadgeIds_(requested);
+  const member = findUserById_(memberId);
+  if (!member) throw new Error('العضو غير موجود.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    sheet.getRange(member.rowIndex, USER_HEADERS.indexOf('badges') + 1)
+      .setValue(JSON.stringify(ids));
+  } finally { lock.releaseLock(); }
+  return { ok: true, memberId: member.id, badges: publicBadges_(ids),
+    message: ids.length ? 'تم حفظ أوسمة ' + member.name + '.' : 'تمت إزالة أوسمة ' + member.name + '.' };
+}
+
+/* السوبر أدمن وحده يعيّن دور عضو؛ دور السوبر أدمن نفسه لا يُمنح ولا يُغيَّر. */
+function setRole(params) {
+  requireSuperAdmin_(params.userId, params.sessionToken);
+  const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
+  const role = String(params.role || '').trim();
+  if (!memberId) throw new Error('اختر العضو أولاً.');
+  if (!ROLES[role] || role === 'super_admin') {
+    throw new Error('الدور غير صالح. دور السوبر أدمن لبريد صاحب المتجر حصراً ولا يُمنح من هنا.');
+  }
+  const member = findUserById_(memberId);
+  if (!member) throw new Error('العضو غير موجود.');
+  if (member.role === 'super_admin') {
+    throw new Error('ما تقدر تغيّر دور السوبر أدمن نفسه.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    sheet.getRange(member.rowIndex, USER_HEADERS.indexOf('role') + 1).setValue(role);
+    if (role === 'developer') {
+      sheet.getRange(member.rowIndex, USER_HEADERS.indexOf('devStatus') + 1).setValue('approved');
+    }
+  } finally { lock.releaseLock(); }
+  return {
+    ok: true, memberId: member.id, role: role, roleLabel: ROLES[role].label,
+    permissions: effectivePermissions_(role, member.customPermissions),
+    message: 'تم تعيين دور ' + member.name + ' إلى «' + ROLES[role].label + '».'
+  };
+}
+
+/**
+ * السوبر أدمن وحده يضبط الصلاحيات المخصصة لعضو: تُخزَّن المفاتيح المرسلة فقط
+ * وتتجاوز افتراضيات الدور مفتاحاً بمفتاح. إرسال {} أو reset=true يرجع للافتراضيات.
+ */
+function setPermissions(params) {
+  requireSuperAdmin_(params.userId, params.sessionToken);
+  const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
+  if (!memberId) throw new Error('اختر العضو أولاً.');
+  const member = findUserById_(memberId);
+  if (!member) throw new Error('العضو غير موجود.');
+  if (member.role === 'super_admin') {
+    throw new Error('صلاحيات السوبر أدمن كاملة دائماً وما بتتغيّر من هنا.');
+  }
+  let requested = params.permissions;
+  if (typeof requested === 'string') {
+    try { requested = JSON.parse(requested); } catch (e) { requested = null; }
+  }
+  if (params.reset === true || params.reset === 'true') requested = {};
+  if (!requested || typeof requested !== 'object' || Array.isArray(requested)) {
+    throw new Error('الصلاحيات غير صالحة.');
+  }
+  const custom = parseCustomPermissions_(requested);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getUsersSheet_().getRange(member.rowIndex, USER_HEADERS.indexOf('permissions') + 1)
+      .setValue(JSON.stringify(custom));
+  } finally { lock.releaseLock(); }
+  return {
+    ok: true, memberId: member.id, role: member.role, roleLabel: member.roleLabel,
+    customPermissions: custom,
+    permissions: effectivePermissions_(member.role, custom),
+    message: 'تم حفظ صلاحيات ' + member.name + '.'
+  };
+}
+
+/* ---------------- طلب صلاحية مطور ---------------- */
+function devDecisionToken_(userId, action, exp) {
+  return sign_('dev|' + action + '|' + userId + '|' + exp);
+}
+function applyDev(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  if (canUpload_(user)) {
+    return { ok: true, devStatus: 'approved', message: 'عندك صلاحية رفع أعمالك أصلاً.' };
+  }
+  if (user.devStatus === 'pending') {
+    return { ok: true, devStatus: 'pending', message: 'طلبك وصل وقيد المراجعة.' };
+  }
+  const reason = cleanText_(params.reason, 500);
+  const sheet = getUsersSheet_();
+  sheet.getRange(user.rowIndex, 7).setValue('pending');
+  sheet.getRange(user.rowIndex, 8).setValue(reason);
+  sheet.getRange(user.rowIndex, 9).setValue(new Date().toISOString());
+  const base = ScriptApp.getService().getUrl();
+  const exp = Date.now() + 14 * 24 * 60 * 60 * 1000;
+  function link(action) {
+    return base + '?action=' + action + '&userId=' + encodeURIComponent(user.id) +
+      '&exp=' + exp + '&token=' + devDecisionToken_(user.id, action, exp);
+  }
+  MailApp.sendEmail({
+    to: ADMIN_EMAIL,
+    subject: 'طلب صلاحية مطور في متجر التميز: ' + user.name,
+    body: 'العضو ' + user.name + ' (' + user.email + ') يطلب صلاحية مطور في متجر التميز عشان يرفع تطبيقاته.\n\n' +
+      'سبب الطلب: ' + (reason || 'لم يكتب سبباً.') + '\n\n' +
+      'للموافقة ومنحه صلاحية مطور:\n' + link('approveDev') + '\n\n' +
+      'لرفض الطلب:\n' + link('rejectDev') + '\n\n' +
+      'الروابط صالحة 14 يوماً. بعد الموافقة يقدر يرفع تطبيقاته هو فقط، وكل تطبيق ينتظر مراجعتك ونشرك من لوحة التحكم.'
+  });
+  try {
+    MailApp.sendEmail(user.email, 'تم استلام طلبك — متجر التميز',
+      'يا ' + user.name + '، تم استلام طلبك لصلاحية مطور في متجر التميز. سوف نرد إليك قريباً بعد مراجعة صاحب المتجر.');
