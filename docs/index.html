@@ -886,9 +886,9 @@ function updateAuthBtn() {
   var nav = $('navAccount');
   if (nav) nav.href = user ? 'settings.html' : 'login.html?v=3';
   var masterLink = $('masterLink');
-  if (masterLink) masterLink.style.display = (user && user.role === 'super_admin') ? '' : 'none';
+  if (masterLink) masterLink.style.display = (user && (user.role === 'super_admin' || user.role === 'admin')) ? '' : 'none';
   var builderLink = document.getElementById('builderLink');
-  if (builderLink) builderLink.style.display = (user && user.role === 'super_admin') ? '' : 'none';
+  if (builderLink) builderLink.style.display = (user && (user.role === 'super_admin' || user.role === 'admin')) ? '' : 'none';
   renderAccountBox();
 }
 async function sha256(text) {
