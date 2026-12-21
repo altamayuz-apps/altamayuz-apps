@@ -70,16 +70,12 @@ function renderReviews(r){
   if(user){
     h+='<div style="background:#f3f8f5;border:1px solid #e2efe7;border-radius:16px;padding:14px"><b>قيّم وعلّق باسم '+esc(user.name)+'</b><div id="starPicker"></div>'
       +'<input id="reviewComment" placeholder="اكتب تعليقك…" maxlength="500">'
-      +'<label style="display:block;font-weight:800;margin:12px 0 6px">تأكد من أنك لست روبوتاً</label>'
-      +'<div style="display:flex;gap:8px;align-items:center"><span id="captchaQ" style="font-weight:800;white-space:nowrap">جاري التحميل…</span>'
-      +'<input id="captchaA" type="number" inputmode="numeric" placeholder="الإجابة" style="flex:1">'
-      +'<button type="button" class="btn" onclick="loadCaptcha(\'captchaQ\')" aria-label="سؤال جديد">↻</button></div>'
       +'<button class="download" style="margin-top:10px" onclick="submitReview()">نشر التقييم والتعليق</button></div>';
   }else h+='<p class="meta"><a href="login.html?v=3" style="color:#047857;font-weight:800">سجل دخولك</a> عشان تقيّم وتعلّق. بريدك ما حيظهر للزوار.</p>';
   h+=(r.reviews||[]).length?r.reviews.map(function(rev){
     return '<div class="review"><b>'+esc(rev.name)+'</b> '+stars(rev.rating||0)+(rev.comment?'<p>'+esc(rev.comment)+'</p>':'')+'<span class="meta">'+esc(String(rev.createdAt||'').slice(0,10))+'</span></div>';
   }).join(''):'<p class="meta">لا توجد تعليقات بعد. كن أول من يقيّم.</p>';
-  $('reviewsBox').innerHTML=h;renderStarPicker();if(user)loadCaptcha('captchaQ');
+  $('reviewsBox').innerHTML=h;renderStarPicker();
 }
 function renderStarPicker(){
   var el=$('starPicker');if(!el)return;var h='';
@@ -91,16 +87,11 @@ function submitReview(){
   if(!user){location.href='login.html?v=3';return;}
   var comment=($('reviewComment')||{}).value||'';
   if(!selectedRating&&!comment.trim()){toast('اختر نجوماً أو اكتب تعليقاً.');return;}
-  jsonp({action:'review',appId:appId,userId:user.id,rating:selectedRating,comment:comment.trim(),captchaToken:captchaToken,captchaAnswer:($('captchaA')||{}).value||''},
+  jsonp({action:'review',appId:appId,userId:user.id,rating:selectedRating,comment:comment.trim()},
     function(r){toast('تم نشر تقييمك. شكراً ليك.');renderReviews(r);},
-    function(e){toast(e.message||'تعذّر نشر التقييم.');loadCaptcha('captchaQ');});
+    function(e){toast(e.message||'تعذّر نشر التقييم.');});
 }
 
-var captchaToken='';
-function loadCaptcha(qId){
-  jsonp({action:'captcha'},function(r){captchaToken=r.captchaToken;var q=document.getElementById(qId);if(q)q.textContent=r.question;},
-    function(){var q=document.getElementById(qId);if(q)q.textContent='تعذّر تحميل سؤال التحقق، حدّث الصفحة.';});
-}
 
 function downloadApp(){
   jsonp({action:'download',id:appId},function(r){var u=r&&(r.downloadUrl||r.url);if(u)location.href=u;else toast('رابط التحميل غير متوفر.');},

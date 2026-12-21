@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رسائل الأعضاء — متجر التميز</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:#f3f8f5;color:#10231a}
+header{background:linear-gradient(135deg,#052e22,#047857 60%,#10b981);color:#fff;padding:20px 18px 34px;border-radius:0 0 34px 34px}
+header a{color:#fff;text-decoration:none;font-weight:800}
+main{max-width:760px;margin:-18px auto 40px;padding:0 14px}
+.card{background:#fff;border-radius:26px;padding:22px;box-shadow:0 18px 44px rgba(6,78,59,.14);margin-bottom:16px}
+h1{margin:0 0 6px;font-size:26px}.meta{color:#64756c;line-height:1.9}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid #d7e5dd;border-radius:14px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(16,185,129,.25);border-color:#047857}
+button{font:inherit;cursor:pointer}
+.download{display:block;width:100%;padding:15px;border:0;border-radius:16px;background:linear-gradient(135deg,#047857,#10b981);color:#fff;font-weight:800;font-size:18px;margin-top:18px}
+.download:disabled{opacity:.55}
+.member{display:flex;gap:12px;align-items:center;border-top:1px solid #e2efe7;padding:12px 0}
+.member .info{flex:1;min-width:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px;background:#e7f6ee;color:#047857}
+.badge.wait{background:#fef3c7;color:#92400e}.badge.dev{background:#dcfce7;color:#15803d}
+.msg{display:none;margin-top:14px;padding:12px;border-radius:14px;line-height:1.8;text-align:center}
+.msg.err{display:block;background:#fee2e2;color:#991b1b}.msg.ok{display:block;background:#dcfce7;color:#166534}
+</style>
+</head>
+<body>
+<header><a href="./">← العودة إلى المتجر</a></header>
+<main>
+  <section class="card" id="gate"><p class="meta">جاري التحقق من صلاحية الأدمن…</p></section>
+
+  <section class="card" id="sendCard" style="display:none">
+    <h1>راسل عضواً</h1>
+    <p class="meta">اختر العضو واكتب الموضوع والرسالة، وحتوصلو في بريدو. الرد حيجيك في بريدك.</p>
+    <label for="member">العضو *</label>
+    <select id="member"></select>
+    <label for="subject">الموضوع *</label>
+    <input id="subject" maxlength="120" placeholder="موضوع الرسالة">
+    <label for="message">الرسالة *</label>
+    <textarea id="message" rows="6" maxlength="1200" placeholder="اكتب رسالتك للعضو…"></textarea>
+    <button class="download" id="submit" type="button">إرسال الرسالة</button>
+    <div id="msg" class="msg"></div>
+  </section>
+
+  <section class="card" id="listCard" style="display:none">
+    <h1>الأعضاء</h1>
+    <div id="members"><p class="meta">جاري التحميل…</p></div>
+  </section>
+</main>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+var members=[];
+function $(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function user(){try{return JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){return null;}}
+function showMsg(text,ok){var m=$('msg');m.textContent=text;m.className='msg '+(ok?'ok':'err');}
+function jsonp(params,ok,fail){
+  var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
+  window[cb]=function(d){done=true;cleanup();if(d&&d.error)fail(new Error(d.error));else ok(d);};
+  function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
+  script.onerror=function(){if(!done){cleanup();fail(new Error('تعذّر الاتصال.'));}};
+  script.src=API_URL+'?format=jsonp&callback='+cb+'&'+Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  document.body.appendChild(script);
+  setTimeout(function(){if(!done){cleanup();fail(new Error('انتهت مهلة الاتصال.'));}},25000);
+}
+function roleLabel(m){
+  if(m.role==='admin')return '<span class="badge">أدمن</span>';
+  if(m.role==='developer'&&m.devStatus==='approved')return '<span class="badge dev">مطور معتمد</span>';
+  if(m.devStatus==='pending')return '<span class="badge wait">طلب مطور قيد المراجعة</span>';
+  return '<span class="badge">عضو</span>';
+}
+function deny(text){
+  $('gate').innerHTML='<h1>رسائل الأعضاء</h1><p class="meta">'+esc(text)+'</p>'
+    +'<p class="meta"><a href="login.html?v=3" style="color:#047857;font-weight:800">تسجيل الدخول</a> بحساب الأدمن، أو ارجع <a href="./" style="color:#047857;font-weight:800">للمتجر</a>.</p>';
+}
+function loadMembers(){
+  var u=user();
+  if(!u||!u.sessionToken){deny('هذه الصفحة للأدمن فقط. سجل دخولك بحساب الأدمن أولاً.');return;}
+  jsonp({action:'listMembers',userId:u.id,sessionToken:u.sessionToken||''},function(r){
+    members=r.members||[];
+    $('gate').innerHTML='<h1>مرحباً يا أدمن</h1><p class="meta">دي قائمة أعضاء متجر التميز. بريد العضو ظاهر ليك إنت بس، وما بيظهر لأي زائر أو عضو تاني.</p>';
+    $('sendCard').style.display='block';
+    $('listCard').style.display='block';
+    $('member').innerHTML=members.length
+      ? members.map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.name)+' — '+esc(m.email)+'</option>';}).join('')
+      : '<option value="">لا يوجد أعضاء بعد</option>';
+    $('members').innerHTML=members.length
+      ? members.map(function(m,i){
+          return '<div class="member"><div class="info"><b>'+esc(m.name)+'</b> '+roleLabel(m)
+            +'<div class="meta">'+esc(m.email)+'</div></div>'
+            +'<button class="badge" type="button" style="border:0;cursor:pointer;padding:9px 14px" onclick="pickMember('+i+')">مراسلة</button></div>';
+        }).join('')
+      : '<p class="meta">لا يوجد أعضاء مسجلون بعد.</p>';
+  },function(err){
+    deny(err&&err.message?err.message:'هذه الصفحة للأدمن فقط.');
+  });
+}
+function pickMember(i){
+  var m=members[i];if(!m)return;
+  $('member').value=m.id;
+  window.scrollTo({top:0,behavior:'smooth'});
+  $('subject').focus();
+}
+$('submit').addEventListener('click',function(){
+  var u=user();
+  if(!u||!u.sessionToken){deny('هذه الصفحة للأدمن فقط. سجل دخولك بحساب الأدمن أولاً.');return;}
+  var memberId=$('member').value,subject=$('subject').value.trim(),message=$('message').value.trim();
+  if(!memberId){showMsg('اختر العضو أولاً.');return;}
+  if(!subject){showMsg('اكتب موضوع الرسالة.');return;}
+  if(!message){showMsg('اكتب نص الرسالة.');return;}
+  $('submit').disabled=true;showMsg('جاري الإرسال…',true);
+  jsonp({action:'sendToMember',userId:u.id,sessionToken:u.sessionToken||'',memberId:memberId,subject:subject,message:message},
+    function(r){
+      $('submit').disabled=false;
+      $('subject').value='';$('message').value='';
+      showMsg(r.message||'تم إرسال الرسالة.',true);
+    },
+    function(err){$('submit').disabled=false;showMsg(err&&err.message?err.message:'تعذّر إرسال الرسالة.');});
+});
+loadMembers();
+</script>
+</body>
+</html>

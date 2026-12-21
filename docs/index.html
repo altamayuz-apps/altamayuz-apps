@@ -122,6 +122,7 @@
   <section class="toolbar">
     <a href="login.html?v=3" style="display:block;text-align:center;background:linear-gradient(135deg,#047857,#10b981);color:#fff;text-decoration:none;font-weight:800;font-size:18px;padding:14px;border-radius:16px;margin-bottom:12px;box-shadow:0 10px 22px rgba(4,120,87,.28)">تسجيل الدخول / إنشاء حساب</a>
     <div id="devBox" style="margin-bottom:12px"></div>
+    <div id="msgBox" style="margin-bottom:12px"></div>
     <div class="searchrow">
       <input id="search" placeholder="ابحث عن تطبيق أو لعبة…" oninput="render()">
       <select id="sort" onchange="render()">
@@ -160,12 +161,6 @@
     <div id="authNameRow" style="display:none;margin-bottom:10px"><input id="authName" placeholder="الاسم"></div>
     <div style="margin-bottom:10px"><input id="authEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email"></div>
     <div style="margin-bottom:12px"><input id="authPassword" type="password" placeholder="كلمة المرور" autocomplete="current-password"></div>
-    <label style="display:block;font-weight:800;margin:10px 0 6px">تأكد من أنك لست روبوتاً</label>
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-      <span id="authCaptchaQ" style="font-weight:800;white-space:nowrap">جاري التحميل…</span>
-      <input id="authCaptchaA" type="number" inputmode="numeric" placeholder="الإجابة" style="flex:1">
-      <button type="button" class="details" onclick="loadCaptcha('authCaptchaQ')" aria-label="سؤال جديد">↻</button>
-    </div>
     <button class="download full" id="authSubmit" onclick="submitAuth()">دخول</button>
     <p class="meta" style="text-align:center;margin-top:12px">
       <a href="#" id="authSwitch" onclick="switchAuth(event)" style="color:var(--accent);font-weight:800">إنشاء حساب جديد</a>
@@ -179,13 +174,17 @@
     <h2 style="margin-top:0">قدّم لصلاحية مطور</h2>
     <p class="meta">بعد موافقة صاحب المتجر تقدر ترفع تطبيقاتك من جهازك. تطبيقاتك إنت بس، وما تقدر تعدّل تطبيق زول تاني، وكل تطبيق ينتظر مراجعة صاحب المتجر قبل النشر.</p>
     <div style="margin-bottom:10px"><input id="devReason" placeholder="سبب الطلب (اختياري): شنو التطبيقات العايز ترفعها؟" maxlength="500"></div>
-    <label style="display:block;font-weight:800;margin:10px 0 6px">تأكد من أنك لست روبوتاً</label>
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-      <span id="devCaptchaQ" style="font-weight:800;white-space:nowrap">جاري التحميل…</span>
-      <input id="devCaptchaA" type="number" inputmode="numeric" placeholder="الإجابة" style="flex:1">
-      <button type="button" class="details" onclick="loadCaptcha('devCaptchaQ')" aria-label="سؤال جديد">↻</button>
-    </div>
     <button class="download full" id="devSubmit" onclick="submitDev()">إرسال الطلب</button>
+  </div>
+</div>
+<div class="modal" id="msgModal" onclick="if(event.target===this)closeMsg()">
+  <div class="sheet" style="max-width:460px">
+    <button class="close" onclick="closeMsg()" aria-label="إغلاق">×</button>
+    <h2 style="margin-top:0">راسل صاحب المتجر</h2>
+    <p class="meta">رسالتك حتوصل صاحب المتجر في بريدو، وحيرد عليك في بريدك المسجل.</p>
+    <div style="margin-bottom:10px"><input id="msgSubject" placeholder="موضوع الرسالة" maxlength="120"></div>
+    <div style="margin-bottom:12px"><textarea id="msgBody" rows="5" placeholder="اكتب رسالتك…" maxlength="1200" style="width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font:inherit;background:var(--card);color:var(--text)"></textarea></div>
+    <button class="download full" id="msgSubmit" onclick="submitMsg()">إرسال الرسالة</button>
   </div>
 </div>
 <div id="lightbox" onclick="closeLightbox()"><button aria-label="إغلاق">×</button><img id="lightboxImg" alt="صورة التطبيق"></div>
@@ -407,11 +406,11 @@ function openAuth(mode) {
   try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
   if (user && mode === 'login') {
     if (confirm('مسجل دخولك باسم ' + user.name + '. تسجيل الخروج؟')) {
-      localStorage.removeItem('altamayuz-user'); updateAuthBtn(); renderDevBox(); toast('تم تسجيل الخروج.');
+      localStorage.removeItem('altamayuz-user'); updateAuthBtn(); renderDevBox(); renderMsgBox(); toast('تم تسجيل الخروج.');
     }
     return;
   }
-  authMode = mode || 'login'; renderAuth(); loadCaptcha('authCaptchaQ');
+  authMode = mode || 'login'; renderAuth();
   $('authModal').classList.add('open');
 }
 function closeAuth() { $('authModal').classList.remove('open'); }
@@ -442,12 +441,12 @@ async function submitAuth() {
   try {
     var passwordHash = await sha256(email + ':' + password);
     var params = authMode === 'register'
-      ? {action:'register', name:name, email:email, passwordHash:passwordHash, captchaToken:captchaToken, captchaAnswer:$('authCaptchaA').value}
-      : {action:'login', email:email, passwordHash:passwordHash, captchaToken:captchaToken, captchaAnswer:$('authCaptchaA').value};
+      ? {action:'register', name:name, email:email, passwordHash:passwordHash}
+      : {action:'login', email:email, passwordHash:passwordHash};
     jsonp(params, function(r) {
       $('authSubmit').disabled = false;
       localStorage.setItem('altamayuz-user', JSON.stringify(r.user));
-      updateAuthBtn(); renderDevBox(); closeAuth();
+      updateAuthBtn(); renderDevBox(); renderMsgBox(); closeAuth();
       if (r.user.role === 'admin') {
         toast('مرحباً يا أدمن، جاري فتح لوحة التحكم…');
         setTimeout(function(){ window.location.href = ADMIN_URL; }, 600);
@@ -484,10 +483,6 @@ function renderReviews(appId, r) {
       + '<b>قيّم وعلّق باسم ' + esc(user.name) + '</b>'
       + '<div id="starPicker" style="margin:8px 0"></div>'
       + '<input id="reviewComment" placeholder="اكتب تعليقك…" maxlength="500">'
-      + '<label style="display:block;font-weight:800;margin:12px 0 6px">تأكد من أنك لست روبوتاً</label>'
-      + '<div style="display:flex;gap:8px;align-items:center"><span id="captchaQ" style="font-weight:800;white-space:nowrap">جاري التحميل…</span>'
-      + '<input id="captchaA" type="number" inputmode="numeric" placeholder="الإجابة" style="flex:1">'
-      + '<button type="button" class="details" onclick="loadCaptcha(\'captchaQ\')" aria-label="سؤال جديد">↻</button></div>'
       + '<button class="download full" style="margin-top:10px" onclick="submitReview(\'' + esc(appId) + '\')">نشر التقييم والتعليق</button></div>';
   } else {
     html += '<p class="meta"><a href="login.html?v=3" style="color:var(--accent);font-weight:800">سجل دخولك</a> عشان تقيّم وتعلّق. بريدك ما حيظهر للزوار.</p>';
@@ -504,7 +499,6 @@ function renderReviews(appId, r) {
   }
   box.innerHTML = html;
   renderStarPicker();
-  if (user) loadCaptcha('captchaQ');
 }
 function renderStarPicker() {
   var el = $('starPicker'); if (!el) return;
@@ -521,9 +515,9 @@ function submitReview(appId) {
   if (!user) { window.location.href = 'login.html?v=3'; return; }
   var comment = ($('reviewComment') || {}).value || '';
   if (!selectedRating && !comment.trim()) { toast('اختر نجوماً أو اكتب تعليقاً.'); return; }
-  jsonp({action:'review', appId:appId, userId:user.id, rating:selectedRating, comment:comment.trim(), captchaToken:captchaToken, captchaAnswer:($('captchaA')||{}).value||''},
+  jsonp({action:'review', appId:appId, userId:user.id, rating:selectedRating, comment:comment.trim()},
     function(r){ toast('تم نشر تقييمك. شكراً ليك.'); renderReviews(appId, r); },
-    function(err){ toast(err && err.message ? err.message : 'تعذّر نشر التقييم.'); loadCaptcha('captchaQ'); });
+    function(err){ toast(err && err.message ? err.message : 'تعذّر نشر التقييم.'); });
 }
 
 function openLightbox(src){$('lightboxImg').src=src;$('lightbox').classList.add('open');}
@@ -548,11 +542,6 @@ function shareApp(id){
   else copyAppLink(id);
 }
 
-var captchaToken='';
-function loadCaptcha(qId){
-  jsonp({action:'captcha'},function(r){captchaToken=r.captchaToken;var q=$(qId);if(q)q.textContent=r.question;},
-    function(){var q=$(qId);if(q)q.textContent='تعذّر تحميل سؤال التحقق، حدّث الصفحة.';});
-}
 function currentUser(){try{return JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){return null;}}
 function renderDevBox(){
   var box=$('devBox');if(!box)return;
@@ -572,23 +561,57 @@ function openDev(){
   var user=currentUser();
   if(!user){window.location.href='login.html?v=3';return;}
   if(!user.sessionToken){toast('سجل خروجك ودخولك من جديد عشان تقدم.');return;}
-  $('devModal').classList.add('open');loadCaptcha('devCaptchaQ');
+  $('devModal').classList.add('open');
 }
 function closeDev(){$('devModal').classList.remove('open');}
 function submitDev(){
   var user=currentUser();if(!user){window.location.href='login.html?v=3';return;}
   $('devSubmit').disabled=true;
-  jsonp({action:'applyDev',userId:user.id,sessionToken:user.sessionToken||'',reason:$('devReason').value.trim(),
-      captchaToken:captchaToken,captchaAnswer:$('devCaptchaA').value},
+  jsonp({action:'applyDev',userId:user.id,sessionToken:user.sessionToken||'',reason:$('devReason').value.trim()},
     function(r){
       $('devSubmit').disabled=false;closeDev();
       user.devStatus=r.devStatus||'pending';
       try{localStorage.setItem('altamayuz-user',JSON.stringify(user));}catch(e){}
       renderDevBox();toast(r.message||'وصل طلبك لصاحب المتجر.');
     },
-    function(err){$('devSubmit').disabled=false;toast(err&&err.message?err.message:'تعذّر إرسال الطلب.');loadCaptcha('devCaptchaQ');$('devCaptchaA').value='';});
+    function(err){$('devSubmit').disabled=false;toast(err&&err.message?err.message:'تعذّر إرسال الطلب.');});
 }
 renderDevBox();
+
+function renderMsgBox(){
+  var box=$('msgBox');if(!box)return;
+  var user=currentUser();
+  var style='display:block;text-align:center;text-decoration:none;font-weight:800;font-size:17px;padding:13px;border-radius:16px;border:2px solid var(--accent);color:var(--accent);background:var(--card)';
+  if(!user){
+    box.innerHTML='<a href="login.html?v=3" style="'+style+'">راسل صاحب المتجر</a>';
+  }else if(user.role==='admin'){
+    box.innerHTML='<a href="messages.html" style="'+style+'">رسائل الأعضاء</a>';
+  }else{
+    box.innerHTML='<button type="button" onclick="openMsg()" style="'+style+';width:100%;cursor:pointer">راسل صاحب المتجر</button>';
+  }
+}
+function openMsg(){
+  var user=currentUser();
+  if(!user){window.location.href='login.html?v=3';return;}
+  if(!user.sessionToken){toast('سجل خروجك ودخولك من جديد عشان تراسل صاحب المتجر.');return;}
+  $('msgModal').classList.add('open');
+}
+function closeMsg(){$('msgModal').classList.remove('open');}
+function submitMsg(){
+  var user=currentUser();if(!user){window.location.href='login.html?v=3';return;}
+  var subject=$('msgSubject').value.trim(),message=$('msgBody').value.trim();
+  if(!subject){toast('اكتب موضوع الرسالة.');return;}
+  if(!message){toast('اكتب نص الرسالة.');return;}
+  $('msgSubmit').disabled=true;
+  jsonp({action:'sendToAdmin',userId:user.id,sessionToken:user.sessionToken||'',subject:subject,message:message},
+    function(r){
+      $('msgSubmit').disabled=false;closeMsg();
+      $('msgSubject').value='';$('msgBody').value='';
+      toast(r.message||'وصلت رسالتك لصاحب المتجر.');
+    },
+    function(err){$('msgSubmit').disabled=false;toast(err&&err.message?err.message:'تعذّر إرسال الرسالة.');});
+}
+renderMsgBox();
 </script>
 </body>
 </html>
