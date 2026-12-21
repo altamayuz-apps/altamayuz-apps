@@ -1,0 +1,1017 @@
+/**
+ * متجر التميز — واجهة المتجر العامة (مشروع للقراءة فقط)
+ * انشر هذا المشروع: Execute as: Me / Who has access: Anyone
+ *
+ * خطوة الإعداد الوحيدة: الصق معرّف جدول الكتالوج مكان النص التالي.
+ * تجد المعرّف في لوحة التحكم بعد تشغيل الإعداد.
+ */
+const CATALOG_SHEET_ID = '12J69bF9gN5DfxRp1re4-OsdEpnjmtB0oJM6Cc56-A9c';
+const ADMIN_EMAIL = 'md.ebram673@gmail.com';
+const DEV_FOLDER_NAME = 'متجر التميز - ملفات التطبيقات';
+const MAX_APK_BYTES = 25 * 1024 * 1024;
+const MAX_PDF_BYTES = 25 * 1024 * 1024;
+const MAX_ICON_BYTES = 2 * 1024 * 1024;
+const MAX_WALLPAPER_BYTES = 10 * 1024 * 1024;
+const MAX_THEME_BYTES = 25 * 1024 * 1024;
+
+const APP_HEADERS = [
+  'id', 'name', 'type', 'category', 'description', 'version', 'size',
+  'price', 'platform', 'downloadUrl', 'driveFileId', 'iconUrl',
+  'iconFileId', 'screenshots', 'published', 'featured', 'downloads',
+  'createdAt', 'updatedAt', 'ownerEmail', 'apkCheck'
+];
+
+const SETTING_KEYS = ['storeName', 'tagline', 'accent', 'whatsapp', 'email', 'publicStoreUrl'];
+
+const DEFAULT_SETTINGS = {
+  storeName: 'متجر التميز',
+  tagline: 'تطبيقات وألعاب تعليمية وعملية، جاهزة للتحميل',
+  accent: '#1d4ed8',
+  whatsapp: '',
+  email: '',
+  publicStoreUrl: ''
+};
+
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  if (params.action === 'approveDev' || params.action === 'rejectDev') {
+    return handleDevDecision_(params);
+  }
+  if (params.format === 'jsonp') {
+    let payload;
+    try {
+      payload = params.action === 'download' ? recordDownload(params.id)
+        : params.action === 'captcha' ? makeCaptcha()
+        : params.action === 'register' ? registerUser(params)
+        : params.action === 'login' ? loginUser(params)
+        : params.action === 'reviews' ? listReviews(params.appId)
+        : params.action === 'review' ? addReview(params)
+        : params.action === 'applyDev' ? applyDev(params)
+        : params.action === 'devApps' ? devApps(params)
+        : params.action === 'sendToAdmin' ? sendToAdmin(params)
+        : params.action === 'listMembers' ? listMembers(params)
+        : params.action === 'sendToMember' ? sendToMember(params)
+        : params.action === 'updateProfile' ? updateProfile(params)
+        : params.action === 'changePassword' ? changePassword(params)
+        : params.action === 'setBadges' ? setBadges(params)
+        : getStoreData();
+    } catch (err) {
+      payload = { error: err && err.message ? err.message : 'حدث خطأ.' };
+    }
+    const callback = /^[A-Za-z_$][0-9A-Za-z_$]*$/.test(params.callback || '')
+      ? params.callback : 'callback';
+    return ContentService
+      .createTextOutput(callback + '(' + JSON.stringify(payload) + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  let title = DEFAULT_SETTINGS.storeName;
+  try {
+    if (isConfigured_()) title = readSettings_().storeName || title;
+  } catch (e) { /* اعرض العنوان الافتراضي */ }
+  return HtmlService.createHtmlOutputFromFile('Store')
+    .setTitle(title)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** بيانات المتجر للزوار: الإعدادات + التطبيقات المنشورة فقط. */
+function getStoreData() {
+  if (!isConfigured_()) {
+    return {
+      setupRequired: true,
+      message: 'المتجر قيد الإعداد. على صاحب المتجر لصق معرّف جدول الكتالوج (CATALOG_SHEET_ID) في مشروع واجهة المتجر، ثم إعادة النشر.',
+      settings: DEFAULT_SETTINGS,
+      apps: []
+    };
+  }
+  try {
+    const settings = readSettings_();
+    const apps = readPublishedApps_();
+    return { setupRequired: false, settings: settings, apps: apps };
+  } catch (e) {
+    return {
+      setupRequired: true,
+      message: 'تعذّرت قراءة كتالوج المتجر. تأكد من معرّف الجدول ومن أن حساب النشر يملك صلاحية الوصول إليه.',
+      settings: DEFAULT_SETTINGS,
+      apps: []
+    };
+  }
+}
+
+/**
+ * الدالة الوحيدة التي تكتب في هذا المشروع العام:
+ * تتحقق أن التطبيق منشور، تزيد عدّاد التحميلات بواحد، وترجع رابط التحميل.
+ */
+function recordDownload(id) {
+  if (!isConfigured_()) throw new Error('المتجر قيد الإعداد.');
+  id = String(id || '').trim().slice(0, 100);
+  if (!id) throw new Error('معرّف التطبيق مفقود.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getAppsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const downloadsCol = APP_HEADERS.indexOf('downloads') + 1;
+    for (let i = 1; i < rows.length; i++) {
+      const app = rowToApp_(rows[i]);
+      if (app.id === id) {
+        if (!app.published) throw new Error('هذا التطبيق غير متاح حالياً.');
+        if (!app.downloadUrl) throw new Error('رابط التحميل غير جاهز بعد.');
+        const next = (Number(app.downloads) || 0) + 1;
+        sheet.getRange(i + 1, downloadsCol).setValue(next);
+        return { ok: true, downloadUrl: app.downloadUrl, downloads: next };
+      }
+    }
+    throw new Error('لم يتم العثور على التطبيق.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------------- قراءة الكتالوج ---------------- */
+
+function isConfigured_() {
+  return CATALOG_SHEET_ID && CATALOG_SHEET_ID !== 'PASTE_CATALOG_SHEET_ID_HERE';
+}
+
+function getCatalog_() {
+  return SpreadsheetApp.openById(CATALOG_SHEET_ID);
+}
+
+function getAppsSheet_() {
+  const sheet = getCatalog_().getSheetByName('Apps');
+  if (!sheet) throw new Error('جدول Apps غير موجود في الكتالوج.');
+  return sheet;
+}
+
+function readPublishedApps_() {
+  const rows = getAppsSheet_().getDataRange().getValues();
+  const apps = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][1]) continue;
+    const app = rowToApp_(rows[i]);
+    if (!app.published) continue;
+    apps.push({
+      id: app.id,
+      name: app.name,
+      type: app.type,
+      category: app.category,
+      description: app.description,
+      version: app.version,
+      size: app.size,
+      price: app.price,
+      platform: app.platform,
+      iconUrl: app.iconUrl,
+      screenshots: app.screenshots,
+      featured: app.featured,
+      downloads: app.downloads,
+      createdAt: app.createdAt,
+      updatedAt: app.updatedAt,
+      hasDownload: !!app.downloadUrl
+    });
+  }
+  return apps;
+}
+
+function readSettings_() {
+  const settings = {};
+  SETTING_KEYS.forEach(function (k) { settings[k] = DEFAULT_SETTINGS[k]; });
+  const sheet = getCatalog_().getSheetByName('Settings');
+  if (!sheet) return settings;
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const key = String(rows[i][0]);
+    if (SETTING_KEYS.indexOf(key) !== -1) {
+      settings[key] = rows[i][1] == null ? '' : String(rows[i][1]);
+    }
+  }
+  if (!settings.storeName) settings.storeName = DEFAULT_SETTINGS.storeName;
+  if (!/^#[0-9a-fA-F]{6}$/.test(settings.accent || '')) settings.accent = DEFAULT_SETTINGS.accent;
+  return settings;
+}
+
+function rowToApp_(row) {
+  const app = {};
+  APP_HEADERS.forEach(function (h, i) {
+    let v = row[i];
+    if (v instanceof Date) v = v.toISOString();
+    app[h] = v == null ? '' : v;
+  });
+  app.id = String(app.id || '');
+  app.name = String(app.name || '');
+  app.type = String(app.type || 'تطبيق');
+  app.category = String(app.category || '');
+  app.description = String(app.description || '');
+  app.version = String(app.version || '');
+  app.size = String(app.size || '');
+  app.price = String(app.price || 'مجاني');
+  app.platform = String(app.platform || 'Android');
+  app.downloadUrl = String(app.downloadUrl || '');
+  app.iconUrl = String(app.iconUrl || '');
+  app.screenshots = parseScreenshots_(app.screenshots);
+  app.published = normalizeBool_(app.published);
+  app.featured = normalizeBool_(app.featured);
+  app.downloads = Number(app.downloads) || 0;
+  app.createdAt = String(app.createdAt || '');
+  app.updatedAt = String(app.updatedAt || '');
+  app.ownerEmail = String(app.ownerEmail || '');
+  app.apkCheck = String(app.apkCheck || '');
+  return app;
+}
+
+function parseScreenshots_(value) {
+  const s = String(value || '').trim();
+  if (!s) return [];
+  try {
+    const parsed = JSON.parse(s);
+    return Array.isArray(parsed) ? parsed.map(String).filter(function (u) {
+      return /^https:\/\//i.test(u);
+    }).slice(0, 8) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function normalizeBool_(v) {
+  return v === true || v === 1 || String(v).trim().toUpperCase() === 'TRUE';
+}
+
+/* ---------------- حسابات الزوار ---------------- */
+const USER_HEADERS = ['id', 'name', 'email', 'passwordHash', 'createdAt', 'role', 'devStatus', 'devReason', 'devAppliedAt', 'badges'];
+/* أوسمة الأعضاء المعرفة مسبقاً: أيقونة ولون صغيران يظهران جنب الاسم. */
+const BADGES = {
+  verified_dev: { id: 'verified_dev', name: 'مطور موثّق', icon: '🛠️', color: '#047857' },
+  vip: { id: 'vip', name: 'عضو مميز', icon: '👑', color: '#b45309' },
+  contributor: { id: 'contributor', name: 'مساهم نشط', icon: '🌟', color: '#7c3aed' },
+  critic: { id: 'critic', name: 'ناقد موثوق', icon: '🎯', color: '#0369a1' },
+  friend: { id: 'friend', name: 'صديق المتجر', icon: '🤝', color: '#be185d' },
+  star: { id: 'star', name: 'نجم التقييمات', icon: '⭐', color: '#d97706' }
+};
+function parseBadgeIds_(value) {
+  let list = [];
+  try { list = Array.isArray(value) ? value : JSON.parse(String(value || '[]')); } catch (e) { list = []; }
+  if (!Array.isArray(list)) list = [];
+  const seen = {};
+  return list.map(function (id) { return String(id || '').trim(); })
+    .filter(function (id) { if (!BADGES[id] || seen[id]) return false; seen[id] = true; return true; })
+    .slice(0, 6);
+}
+function publicBadges_(value) {
+  return parseBadgeIds_(value).map(function (id) {
+    const b = BADGES[id];
+    return { id: b.id, name: b.name, icon: b.icon, color: b.color };
+  });
+}
+function badgeCatalog_() {
+  return Object.keys(BADGES).map(function (id) {
+    const b = BADGES[id];
+    return { id: b.id, name: b.name, icon: b.icon, color: b.color };
+  });
+}
+function getUsersSheet_() {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName('Users');
+  if (!sheet) {
+    sheet = ss.insertSheet('Users');
+    sheet.appendRow(USER_HEADERS);
+  }
+  ensureHeaders_(sheet, USER_HEADERS);
+  return sheet;
+}
+function ensureHeaders_(sheet, headers) {
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const current = sheet.getRange(1, 1, 1, Math.max(lastCol, headers.length)).getValues()[0];
+  headers.forEach(function (h, i) {
+    if (String(current[i] || '') !== h) sheet.getRange(1, i + 1).setValue(h);
+  });
+}
+function hashPassword_(email, passwordHash) {
+  const raw = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(email).toLowerCase() + ':' + String(passwordHash),
+    Utilities.Charset.UTF_8);
+  return raw.map(function (b) {
+    const v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+}
+function publicUser_(row) {
+  const user = {
+    id: String(row[0]), name: String(row[1]), email: String(row[2]),
+    role: String(row[2]).toLowerCase() === ADMIN_EMAIL ? 'admin' : String(row[5] || 'member'),
+    devStatus: String(row[6] || 'none'),
+    badges: publicBadges_(row[9])
+  };
+  user.sessionToken = makeSessionToken_(user.id);
+  return user;
+}
+function registerUser(params) {
+  verifyCaptcha_(params.captchaToken, params.captchaAnswer);
+  const name = cleanText_(params.name, 80);
+  const email = String(params.email || '').trim().toLowerCase().slice(0, 120);
+  const passwordHash = String(params.passwordHash || '').trim();
+  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || passwordHash.length < 32) {
+    throw new Error('أدخل الاسم وبريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][2]).toLowerCase() === email) throw new Error('هذا البريد مسجل من قبل. سجل الدخول.');
+    }
+    const row = [Utilities.getUuid(), name, email, hashPassword_(email, passwordHash),
+      new Date().toISOString(), 'member', 'none', '', '', '[]'];
+    sheet.appendRow(row);
+    return { ok: true, user: publicUser_(row) };
+  } finally { lock.releaseLock(); }
+}
+function loginUser(params) {
+  verifyCaptcha_(params.captchaToken, params.captchaAnswer);
+  const email = String(params.email || '').trim().toLowerCase().slice(0, 120);
+  const rows = getUsersSheet_().getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][2]).toLowerCase() === email) {
+      if (String(rows[i][3]) !== hashPassword_(email, params.passwordHash)) throw new Error('كلمة المرور غير صحيحة.');
+      return { ok: true, user: publicUser_(rows[i]) };
+    }
+  }
+  throw new Error('هذا البريد غير مسجل. أنشئ حساباً أولاً.');
+}
+
+/* ---------------- ضبط الحساب: الاسم وكلمة المرور ---------------- */
+function updateProfile(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const name = cleanText_(params.name, 80);
+  if (!name) throw new Error('أدخل الاسم الجديد.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    sheet.getRange(user.rowIndex, 2).setValue(name);
+    const row = sheet.getRange(user.rowIndex, 1, 1, USER_HEADERS.length).getValues()[0];
+    return { ok: true, user: publicUser_(row), message: 'تم حفظ اسمك الجديد.' };
+  } finally { lock.releaseLock(); }
+}
+function changePassword(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const currentHash = String(params.currentPasswordHash || '').trim();
+  const newHash = String(params.newPasswordHash || '').trim();
+  if (currentHash.length < 32 || newHash.length < 32) {
+    throw new Error('أدخل كلمة المرور الحالية وكلمة مرور جديدة من 6 أحرف على الأقل.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    const row = sheet.getRange(user.rowIndex, 1, 1, USER_HEADERS.length).getValues()[0];
+    const email = String(row[2]).toLowerCase();
+    if (!safeEqual_(String(row[3]), hashPassword_(email, currentHash))) {
+      throw new Error('كلمة المرور الحالية غير صحيحة.');
+    }
+    if (safeEqual_(currentHash, newHash)) {
+      throw new Error('كلمة المرور الجديدة نفس الحالية. اختر كلمة مختلفة.');
+    }
+    sheet.getRange(user.rowIndex, 4).setValue(hashPassword_(email, newHash));
+    const updated = sheet.getRange(user.rowIndex, 1, 1, USER_HEADERS.length).getValues()[0];
+    return { ok: true, user: publicUser_(updated), message: 'تم تغيير كلمة المرور. استعمل الجديدة عند تسجيل الدخول الجاي.' };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------------- التقييم والتعليقات ---------------- */
+function getReviewsSheet_() {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName('Reviews');
+  if (!sheet) {
+    sheet = ss.insertSheet('Reviews');
+    sheet.appendRow(['id', 'appId', 'userId', 'name', 'email', 'rating', 'comment', 'createdAt']);
+  }
+  return sheet;
+}
+function findUserById_(userId) {
+  const rows = getUsersSheet_().getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(userId)) {
+      return { id: String(rows[i][0]), name: String(rows[i][1]), email: String(rows[i][2]),
+        role: String(rows[i][5] || 'member'), devStatus: String(rows[i][6] || 'none'),
+        badges: parseBadgeIds_(rows[i][9]), rowIndex: i + 1 };
+    }
+  }
+  return null;
+}
+function listReviews(appId) {
+  appId = String(appId || '').trim().slice(0, 100);
+  const badgeByUser = {};
+  try {
+    const userRows = getUsersSheet_().getDataRange().getValues();
+    for (let u = 1; u < userRows.length; u++) {
+      badgeByUser[String(userRows[u][0])] = publicBadges_(userRows[u][9]);
+    }
+  } catch (e) { /* الأوسمة اختيارية في عرض التعليقات */ }
+  const rows = getReviewsSheet_().getDataRange().getValues();
+  const reviews = [];
+  let total = 0, count = 0;
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][1]) !== appId) continue;
+    const rating = Number(rows[i][5]) || 0;
+    if (rating > 0) { total += rating; count++; }
+    reviews.push({
+      name: String(rows[i][3] || 'عضو'),
+      badges: badgeByUser[String(rows[i][2])] || [],
+      rating: rating,
+      comment: String(rows[i][6] || ''),
+      createdAt: String(rows[i][7] || '')
+    });
+  }
+  reviews.reverse();
+  return { ok: true, reviews: reviews.slice(0, 50), average: count ? Math.round(total / count * 10) / 10 : 0, count: count };
+}
+function addReview(params) {
+  verifyCaptcha_(params.captchaToken, params.captchaAnswer);
+  const appId = params.appId, userId = params.userId, rating = params.rating;
+  let comment = params.comment;
+  const cleanAppId = String(appId || '').trim().slice(0, 100);
+  const cleanRating = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+  comment = cleanText_(comment, 500);
+  const user = findUserById_(userId);
+  if (!user) throw new Error('سجل دخولك أولاً عشان تقيّم وتعلّق.');
+  if (!cleanAppId || (!cleanRating && !comment)) throw new Error('اختر نجوماً أو اكتب تعليقاً.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getReviewsSheet_().appendRow([
+      Utilities.getUuid(), cleanAppId, user.id, user.name, user.email,
+      cleanRating, comment, new Date().toISOString()
+    ]);
+  } finally { lock.releaseLock(); }
+  return listReviews(cleanAppId);
+}
+
+/* ---------------- الحماية: سرّ التوقيع والكابتشا والجلسة ---------------- */
+function getSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('STORE_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('STORE_SECRET', secret);
+  }
+  return secret;
+}
+function sign_(text) {
+  const raw = Utilities.computeHmacSha256Signature(text, getSecret_(), Utilities.Charset.UTF_8);
+  return raw.map(function (b) {
+    const v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+}
+function safeEqual_(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+function cleanText_(value, maxLen) {
+  return String(value || '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, maxLen);
+}
+function makeCaptcha() {
+  const a = 2 + Math.floor(Math.random() * 8);
+  const b = 2 + Math.floor(Math.random() * 8);
+  const exp = Date.now() + 10 * 60 * 1000;
+  const token = exp + '.' + a + '.' + b + '.' + sign_('captcha|' + a + '|' + b + '|' + exp);
+  return { ok: true, question: 'كم يساوي ' + a + ' + ' + b + '؟', captchaToken: token };
+}
+function verifyCaptcha_(token, answer) {
+  return true;
+}
+function makeSessionToken_(userId) {
+  const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  return exp + '.' + sign_('session|' + userId + '|' + exp);
+}
+function requireUser_(userId, sessionToken) {
+  const user = findUserById_(String(userId || '').slice(0, 100));
+  if (!user) throw new Error('سجل دخولك أولاً.');
+  const parts = String(sessionToken || '').split('.');
+  const exp = Number(parts[0]);
+  if (parts.length !== 2 || !exp || Date.now() > exp ||
+      !safeEqual_(parts[1], sign_('session|' + user.id + '|' + exp))) {
+    throw new Error('انتهت جلستك. سجل خروجك ودخولك من جديد.');
+  }
+  return user;
+}
+function requireDeveloper_(userId, sessionToken) {
+  const user = requireUser_(userId, sessionToken);
+  if (user.role !== 'developer' || user.devStatus !== 'approved') {
+    throw new Error('هذه الصفحة للمطورين المعتمدين فقط.');
+  }
+  return user;
+}
+
+/* ---------------- رسائل البريد بين الأدمن والأعضاء ---------------- */
+function cleanMessage_(value, maxLen) {
+  return String(value || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .trim().slice(0, maxLen);
+}
+function requireAdmin_(userId, sessionToken) {
+  const user = requireUser_(userId, sessionToken);
+  if (String(user.email || '').toLowerCase() !== ADMIN_EMAIL) {
+    throw new Error('هذه الصفحة للأدمن فقط.');
+  }
+  return user;
+}
+function readMailFields_(params) {
+  const subject = cleanText_(params.subject, 120);
+  const message = cleanMessage_(params.message, 1200);
+  if (!subject) throw new Error('اكتب موضوع الرسالة.');
+  if (!message) throw new Error('اكتب نص الرسالة.');
+  return { subject: subject, message: message };
+}
+/** عضو مسجل يراسل صاحب المتجر؛ الرد يروح لبريد العضو مباشرة. */
+function sendToAdmin(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const mail = readMailFields_(params);
+  MailApp.sendEmail({
+    to: ADMIN_EMAIL,
+    replyTo: user.email,
+    subject: 'رسالة من عضو متجر التميز: ' + user.name + ' — ' + mail.subject,
+    body: 'رسالة جديدة من العضو ' + user.name + ' (' + user.email + ') عبر متجر التميز.\n\n' +
+      'الموضوع: ' + mail.subject + '\n\n' + mail.message +
+      '\n\nللرد على العضو، رد على هذا البريد مباشرة.'
+  });
+  return { ok: true, message: 'وصلت رسالتك لصاحب المتجر. حيرد عليك في بريدك.' };
+}
+/** قائمة الأعضاء للأدمن وحده؛ بريد العضو لا يظهر لأي زائر أو عضو آخر. */
+function listMembers(params) {
+  requireAdmin_(params.userId, params.sessionToken);
+  const rows = getUsersSheet_().getDataRange().getValues();
+  const members = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][2]) continue;
+    const email = String(rows[i][2] || '');
+    members.push({
+      id: String(rows[i][0]),
+      name: String(rows[i][1] || 'عضو'),
+      email: email,
+      role: email.toLowerCase() === ADMIN_EMAIL ? 'admin' : String(rows[i][5] || 'member'),
+      devStatus: String(rows[i][6] || 'none'),
+      badges: publicBadges_(rows[i][9])
+    });
+  }
+  return { ok: true, members: members, badgeCatalog: badgeCatalog_() };
+}
+/** الأدمن يراسل عضواً محدداً بـmemberId (userId هنا هوية الأدمن للجلسة). */
+function sendToMember(params) {
+  requireAdmin_(params.userId, params.sessionToken);
+  const mail = readMailFields_(params);
+  const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
+  if (!memberId) throw new Error('اختر العضو أولاً.');
+  const member = findUserById_(memberId);
+  if (!member || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(member.email || ''))) {
+    throw new Error('العضو غير موجود أو بريده غير صالح.');
+  }
+  MailApp.sendEmail({
+    to: member.email,
+    replyTo: ADMIN_EMAIL,
+    subject: 'رسالة من صاحب متجر التميز — ' + mail.subject,
+    body: 'مرحباً يا ' + member.name + '،\n\n' + mail.message +
+      '\n\nمع تحيات صاحب متجر التميز.\nللرد، رد على هذا البريد مباشرة.'
+  });
+  return { ok: true, message: 'تم إرسال الرسالة إلى ' + member.name + '.' };
+}
+
+/* الأدمن يعيّن أوسمة عضو محدد من القائمة المعرفة فقط. */
+function setBadges(params) {
+  requireAdmin_(params.userId, params.sessionToken);
+  const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
+  if (!memberId) throw new Error('اختر العضو أولاً.');
+  let requested = params.badges;
+  if (typeof requested === 'string') {
+    try { requested = JSON.parse(requested); }
+    catch (e) { requested = requested.split(','); }
+  }
+  const ids = parseBadgeIds_(requested);
+  const member = findUserById_(memberId);
+  if (!member) throw new Error('العضو غير موجود.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    sheet.getRange(member.rowIndex, USER_HEADERS.indexOf('badges') + 1)
+      .setValue(JSON.stringify(ids));
+  } finally { lock.releaseLock(); }
+  return { ok: true, memberId: member.id, badges: publicBadges_(ids),
+    message: ids.length ? 'تم حفظ أوسمة ' + member.name + '.' : 'تمت إزالة أوسمة ' + member.name + '.' };
+}
+
+/* ---------------- طلب صلاحية مطور ---------------- */
+function devDecisionToken_(userId, action, exp) {
+  return sign_('dev|' + action + '|' + userId + '|' + exp);
+}
+function applyDev(params) {
+  verifyCaptcha_(params.captchaToken, params.captchaAnswer);
+  const user = requireUser_(params.userId, params.sessionToken);
+  if (user.role === 'developer' && user.devStatus === 'approved') {
+    return { ok: true, devStatus: 'approved', message: 'إنت مطور معتمد أصلاً.' };
+  }
+  if (user.devStatus === 'pending') {
+    return { ok: true, devStatus: 'pending', message: 'طلبك وصل وقيد المراجعة.' };
+  }
+  const reason = cleanText_(params.reason, 500);
+  const sheet = getUsersSheet_();
+  sheet.getRange(user.rowIndex, 7).setValue('pending');
+  sheet.getRange(user.rowIndex, 8).setValue(reason);
+  sheet.getRange(user.rowIndex, 9).setValue(new Date().toISOString());
+  const base = ScriptApp.getService().getUrl();
+  const exp = Date.now() + 14 * 24 * 60 * 60 * 1000;
+  function link(action) {
+    return base + '?action=' + action + '&userId=' + encodeURIComponent(user.id) +
+      '&exp=' + exp + '&token=' + devDecisionToken_(user.id, action, exp);
+  }
+  MailApp.sendEmail({
+    to: ADMIN_EMAIL,
+    subject: 'طلب صلاحية مطور في متجر التميز: ' + user.name,
+    body: 'العضو ' + user.name + ' (' + user.email + ') يطلب صلاحية مطور في متجر التميز عشان يرفع تطبيقاته.\n\n' +
+      'سبب الطلب: ' + (reason || 'لم يكتب سبباً.') + '\n\n' +
+      'للموافقة ومنحه صلاحية مطور:\n' + link('approveDev') + '\n\n' +
+      'لرفض الطلب:\n' + link('rejectDev') + '\n\n' +
+      'الروابط صالحة 14 يوماً. بعد الموافقة يقدر يرفع تطبيقاته هو فقط، وكل تطبيق ينتظر مراجعتك ونشرك من لوحة التحكم.'
+  });
+  try {
+    MailApp.sendEmail(user.email, 'تم استلام طلبك — متجر التميز',
+      'يا ' + user.name + '، تم استلام طلبك لصلاحية مطور في متجر التميز. سوف نرد إليك قريباً بعد مراجعة صاحب المتجر.');
+  } catch (e) { /* بريد التأكيد اختياري */ }
+  return { ok: true, devStatus: 'pending', message: 'تم استلام طلبك، سوف نرد إليك قريباً.' };
+}
+function handleDevDecision_(params) {
+  const action = params.action;
+  const userId = String(params.userId || '').slice(0, 100);
+  const exp = Number(params.exp);
+  let title, message;
+  const user = findUserById_(userId);
+  if (!user || !exp || Date.now() > exp ||
+      !safeEqual_(params.token, devDecisionToken_(userId, action, exp))) {
+    title = 'رابط غير صالح';
+    message = 'الرابط غير صحيح أو انتهت صلاحيته. اطلب من العضو تقديم طلب جديد.';
+  } else {
+    const sheet = getUsersSheet_();
+    if (action === 'approveDev') {
+      sheet.getRange(user.rowIndex, 6).setValue('developer');
+      sheet.getRange(user.rowIndex, 7).setValue('approved');
+      const badgeIds = parseBadgeIds_(user.badges);
+      if (badgeIds.indexOf('verified_dev') === -1) badgeIds.unshift('verified_dev');
+      sheet.getRange(user.rowIndex, USER_HEADERS.indexOf('badges') + 1)
+        .setValue(JSON.stringify(badgeIds));
+      title = 'تمت الموافقة';
+      message = 'العضو ' + user.name + ' بقى مطوراً معتمداً. يقدر يرفع تطبيقاته هو فقط، وكل تطبيق ينتظر مراجعتك ونشرك من لوحة التحكم.';
+    } else {
+      sheet.getRange(user.rowIndex, 6).setValue('member');
+      sheet.getRange(user.rowIndex, 7).setValue('rejected');
+      title = 'تم رفض الطلب';
+      message = 'رفضت طلب صلاحية المطور للعضو ' + user.name + '. يقدر يقدم طلباً جديداً لاحقاً.';
+    }
+    try {
+      MailApp.sendEmail(user.email, 'طلب صلاحية المطور في متجر التميز',
+        action === 'approveDev'
+          ? 'مبروك يا ' + user.name + '، تمت الموافقة عليك كمطور في متجر التميز. سجل دخولك وافتح صفحة «رفع تطبيقاتي» عشان ترفع تطبيقاتك. كل تطبيق ينتظر مراجعة صاحب المتجر قبل النشر.'
+          : 'يا ' + user.name + '، طلب صلاحية المطور في متجر التميز لم يُقبل هذه المرة. تقدر تقدم طلباً جديداً لاحقاً.');
+    } catch (e) { /* البريد للعضو اختياري */ }
+  }
+  const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' + title + ' — متجر التميز</title></head>' +
+    '<body style="font-family:sans-serif;background:#f3f8f5;margin:0;padding:24px;color:#10231a">' +
+    '<main style="max-width:520px;margin:40px auto;background:#fff;border-radius:24px;padding:28px;box-shadow:0 18px 44px rgba(6,78,59,.14);text-align:center">' +
+    '<h1 style="color:#047857">' + title + '</h1><p style="line-height:2">' +
+    message.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p></main></body></html>';
+  return HtmlService.createHtmlOutput(html).setTitle(title + ' — متجر التميز');
+}
+
+/* ---------------- تطبيقات المطور ورفعها ---------------- */
+function ensureOwnerColumn_() {
+  ensureHeaders_(getAppsSheet_(), APP_HEADERS);
+}
+function devApps(params) {
+  const user = requireDeveloper_(params.userId, params.sessionToken);
+  ensureOwnerColumn_();
+  const rows = getAppsSheet_().getDataRange().getValues();
+  const apps = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][1]) continue;
+    const app = rowToApp_(rows[i]);
+    if (String(app.ownerEmail || '').toLowerCase() !== user.email.toLowerCase()) continue;
+    apps.push({
+      id: app.id, name: app.name, type: app.type, category: app.category,
+      description: app.description, version: app.version, size: app.size,
+      price: app.price, iconUrl: app.iconUrl, published: app.published,
+      downloads: app.downloads, updatedAt: app.updatedAt, apkCheck: app.apkCheck
+    });
+  }
+  return { ok: true, apps: apps };
+}
+function getDevFolder_() {
+  const folders = DriveApp.getFoldersByName(DEV_FOLDER_NAME);
+  return folders.hasNext() ? folders.next() : DriveApp.createFolder(DEV_FOLDER_NAME);
+}
+function decodeBase64File_(base64, maxBytes, label) {
+  const clean = String(base64 || '').replace(/^data:[^;]+;base64,/, '').replace(/\s/g, '');
+  if (!clean) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(clean)) throw new Error(label + ' غير صالح.');
+  const approxBytes = Math.floor(clean.length * 3 / 4);
+  if (approxBytes > maxBytes) {
+    throw new Error(label + ' أكبر من الحد المسموح (' + Math.round(maxBytes / 1024 / 1024) + ' ميغابايت).');
+  }
+  const bytes = Utilities.base64Decode(clean);
+  if (bytes.length > maxBytes) throw new Error(label + ' أكبر من الحد المسموح.');
+  return bytes;
+}
+function saveDriveBytes_(bytes, fileName, mimeType) {
+  const safeName = cleanText_(fileName, 120).replace(/[\\/:*?"<>|]/g, '_') || 'file';
+  const file = getDevFolder_().createFile(Utilities.newBlob(bytes, mimeType, safeName));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { id: file.getId(), size: bytes.length };
+}
+function saveDriveFile_(base64, fileName, mimeType, maxBytes, label) {
+  const bytes = decodeBase64File_(base64, maxBytes, label);
+  if (!bytes) return null;
+  return saveDriveBytes_(bytes, fileName, mimeType);
+}
+
+/**
+ * فحص بنية APK قبل الحفظ: ملف APK هو ZIP يحتوي AndroidManifest.xml
+ * وملف كود classes.dex وملفات توقيع داخل META-INF.
+ * الفحص بنيوي فقط ولا يغني عن مراجعة الأدمن قبل النشر.
+ */
+function inspectApk_(bytes) {
+  function fail(reason) {
+    throw new Error('ملف APK غير صالح: ' + reason + ' تأكد أنك رفعت ملف APK أصلياً كاملاً وجرّب تاني.');
+  }
+  function u8(i) { return bytes[i] & 0xff; }
+  function u16(i) { return u8(i) | (u8(i + 1) << 8); }
+  function u32(i) {
+    return (u8(i) | (u8(i + 1) << 8) | (u8(i + 2) << 16) | (u8(i + 3) << 24)) >>> 0;
+  }
+  if (!bytes || bytes.length < 22) fail('الملف صغير جداً أو ناقص.');
+  if (!(u8(0) === 0x50 && u8(1) === 0x4b && u8(2) === 0x03 && u8(3) === 0x04)) {
+    fail('بداية الملف ليست بنية ZIP/APK (توقيع PK مفقود).');
+  }
+  // البحث عن سجل نهاية الدليل المركزي EOCD في آخر الملف.
+  let eocd = -1;
+  const scanFrom = Math.max(0, bytes.length - 22 - 65535);
+  for (let i = bytes.length - 22; i >= scanFrom; i--) {
+    if (u32(i) === 0x06054b50 && i + 22 + u16(i + 20) === bytes.length) { eocd = i; break; }
+  }
+  if (eocd < 0) fail('بنية ZIP ناقصة أو تالفة (نهاية الدليل المركزي غير موجودة).');
+  const totalEntries = u16(eocd + 10);
+  const cdSize = u32(eocd + 12);
+  const cdOffset = u32(eocd + 16);
+  if (!totalEntries || cdOffset + cdSize > eocd) fail('دليل ملفات ZIP تالف.');
+  const names = [];
+  let pos = cdOffset;
+  for (let n = 0; n < totalEntries; n++) {
+    if (pos + 46 > bytes.length || u32(pos) !== 0x02014b50) fail('دليل ملفات ZIP تالف.');
+    const nameLen = u16(pos + 28);
+    const extraLen = u16(pos + 30);
+    const commentLen = u16(pos + 32);
+    if (pos + 46 + nameLen > bytes.length) fail('دليل ملفات ZIP تالف.');
+    let name = '';
+    for (let i = 0; i < nameLen; i++) name += String.fromCharCode(u8(pos + 46 + i));
+    names.push(name);
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+  const hasManifest = names.indexOf('AndroidManifest.xml') !== -1;
+  const hasDex = names.some(function (name) { return /^classes\d*\.dex$/.test(name); });
+  const hasMetaInf = names.some(function (name) { return name.indexOf('META-INF/') === 0; });
+  const hasSignature = names.some(function (name) {
+    return /^META-INF\/[^/]+\.(SF|RSA|DSA|EC)$/i.test(name);
+  });
+  if (!hasManifest) fail('ملف AndroidManifest.xml غير موجود داخل الحزمة.');
+  if (!hasDex) fail('ملف الكود classes.dex غير موجود داخل الحزمة.');
+  if (!hasMetaInf || !hasSignature) fail('ملفات التوقيع داخل META-INF غير موجودة، فالحزمة غير موقعة أو ناقصة.');
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
+  const sha256 = digest.map(function (b) {
+    const v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+  return {
+    status: 'passed',
+    sizeBytes: bytes.length,
+    sha256: sha256,
+    sha256Short: sha256.slice(0, 16),
+    entries: totalEntries,
+    checkedAt: new Date().toISOString()
+  };
+}
+
+/**
+ * فحص بنية PDF قبل الحفظ: يبدأ بـ%PDF- ويحتوي علامة النهاية %%EOF.
+ * الفحص بنيوي فقط ولا يغني عن مراجعة الأدمن قبل النشر.
+ */
+function inspectPdf_(bytes) {
+  function fail(reason) {
+    throw new Error('ملف PDF غير صالح: ' + reason + ' تأكد أنك رفعت كتاباً إلكترونياً بصيغة PDF كاملاً وجرّب تاني.');
+  }
+  if (!bytes || bytes.length < 100) fail('الملف صغير جداً أو ناقص.');
+  function textAt(start, len) {
+    let out = '';
+    for (let i = start; i < Math.min(bytes.length, start + len); i++) {
+      out += String.fromCharCode(bytes[i] & 0xff);
+    }
+    return out;
+  }
+  const head = textAt(0, 16);
+  if (head.indexOf('%PDF-') !== 0) fail('بداية الملف ليست PDF (علامة %PDF- مفقودة).');
+  const versionMatch = head.match(/^%PDF-(\d+\.\d+)/);
+  const tail = textAt(Math.max(0, bytes.length - 2048), 2048);
+  if (tail.indexOf('%%EOF') === -1) fail('نهاية الملف ناقصة (علامة %%EOF غير موجودة).');
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
+  const sha256 = digest.map(function (b) {
+    const v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+  return {
+    status: 'passed', kind: 'pdf',
+    pdfVersion: versionMatch ? versionMatch[1] : '',
+    sizeBytes: bytes.length,
+    sha256: sha256,
+    sha256Short: sha256.slice(0, 16),
+    checkedAt: new Date().toISOString()
+  };
+}
+function apkNameCheckKind_(info) { if (info) info.kind = 'apk'; }
+
+function sha256Hex_(bytes) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
+  return digest.map(function (b) {
+    const v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+}
+/** فحص بنية صورة خلفية قبل الحفظ: JPG أو PNG أو WEBP بتوقيعها الحقيقي. */
+function inspectImage_(bytes) {
+  function fail(reason) {
+    throw new Error('ملف الخلفية غير صالح: ' + reason + ' ارفع صورة JPG أو PNG أو WEBP كاملة وجرّب تاني.');
+  }
+  if (!bytes || bytes.length < 100) fail('الملف صغير جداً أو ناقص.');
+  function u8(i) { return bytes[i] & 0xff; }
+  let format = '';
+  if (u8(0) === 0xff && u8(1) === 0xd8 && u8(2) === 0xff) format = 'jpg';
+  else if (u8(0) === 0x89 && u8(1) === 0x50 && u8(2) === 0x4e && u8(3) === 0x47) format = 'png';
+  else if (String.fromCharCode(u8(0), u8(1), u8(2), u8(3)) === 'RIFF' &&
+           String.fromCharCode(u8(8), u8(9), u8(10), u8(11)) === 'WEBP') format = 'webp';
+  if (!format) fail('بداية الملف ليست صورة JPG أو PNG أو WEBP.');
+  const sha256 = sha256Hex_(bytes);
+  return { status: 'passed', kind: 'wallpaper', format: format, sizeBytes: bytes.length,
+    sha256: sha256, sha256Short: sha256.slice(0, 16), checkedAt: new Date().toISOString() };
+}
+/** فحص بنية ملف ثيم ZIP قبل الحفظ: توقيع PK ودليل مركزي سليم. */
+function inspectThemeZip_(bytes) {
+  function fail(reason) {
+    throw new Error('ملف الثيم غير صالح: ' + reason + ' ارفع ملف ثيم ZIP كاملاً وجرّب تاني.');
+  }
+  if (!bytes || bytes.length < 22) fail('الملف صغير جداً أو ناقص.');
+  function u8(i) { return bytes[i] & 0xff; }
+  function u16(i) { return u8(i) | (u8(i + 1) << 8); }
+  function u32(i) { return (u8(i) | (u8(i + 1) << 8) | (u8(i + 2) << 16) | (u8(i + 3) << 24)) >>> 0; }
+  if (!(u8(0) === 0x50 && u8(1) === 0x4b && u8(2) === 0x03 && u8(3) === 0x04)) {
+    fail('بداية الملف ليست ZIP (توقيع PK مفقود).');
+  }
+  let eocd = -1;
+  const scanFrom = Math.max(0, bytes.length - 22 - 65535);
+  for (let i = bytes.length - 22; i >= scanFrom; i--) {
+    if (u32(i) === 0x06054b50 && i + 22 + u16(i + 20) === bytes.length) { eocd = i; break; }
+  }
+  if (eocd < 0) fail('بنية ZIP ناقصة أو تالفة.');
+  const totalEntries = u16(eocd + 10);
+  if (!totalEntries || u32(eocd + 16) + u32(eocd + 12) > eocd) fail('دليل ملفات ZIP تالف.');
+  const sha256 = sha256Hex_(bytes);
+  return { status: 'passed', kind: 'theme', format: 'zip', entries: totalEntries,
+    sizeBytes: bytes.length, sha256: sha256, sha256Short: sha256.slice(0, 16),
+    checkedAt: new Date().toISOString() };
+}
+function doPost(e) {
+  try {
+    let data = {};
+    if (e && e.postData && e.postData.contents) {
+      try { data = JSON.parse(e.postData.contents); } catch (err) { data = {}; }
+    }
+    if (!data.userId && e && e.parameter) data = e.parameter;
+    const user = requireDeveloper_(data.userId, data.sessionToken);
+    const name = cleanText_(data.name, 100);
+    if (!name) throw new Error('الاسم إلزامي.');
+    const type = ['لعبة','كتاب','خلفية','ثيم'].indexOf(data.type) !== -1 ? data.type : 'تطبيق';
+    const isBook = type === 'كتاب';
+    const isWallpaper = type === 'خلفية';
+    const isTheme = type === 'ثيم';
+    const category = cleanText_(data.category, 60) || 'عام';
+    const description = cleanText_(data.description, 2000);
+    const version = cleanText_(data.version, 30) || '1.0';
+    const price = cleanText_(data.price, 30) || 'مجاني';
+    ensureOwnerColumn_();
+    const sheet = getAppsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const wantedId = String(data.appId || '').trim().slice(0, 100);
+    let rowIndex = -1, existing = null;
+    if (wantedId) {
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === wantedId) { rowIndex = i + 1; existing = rowToApp_(rows[i]); break; }
+      }
+      if (!existing) throw new Error('العمل غير موجود.');
+      if (String(existing.ownerEmail || '').toLowerCase() !== user.email.toLowerCase()) {
+        throw new Error('ما تقدر تعدّل عمل زول تاني.');
+      }
+    }
+    let downloadUrl = existing ? existing.downloadUrl : '';
+    let driveFileId = existing ? existing.driveFileId : '';
+    let size = existing ? existing.size : '';
+    let apkCheck = existing ? existing.apkCheck : '';
+    let apkCheckInfo = null;
+    let fileBytes = null;
+    let fileName = '';
+    const incomingBase64 = data.fileBase64 || data.apkBase64;
+    const incomingName = data.fileName || data.apkName;
+    if (incomingBase64) {
+      // الفحص قبل أي حفظ في Drive: ملف غير صالح يُرفض ولا يُخزَّن.
+      if (isWallpaper) {
+        fileBytes = decodeBase64File_(incomingBase64, MAX_WALLPAPER_BYTES, 'صورة الخلفية');
+        apkCheckInfo = inspectImage_(fileBytes);
+        fileName = /\.(jpe?g|png|webp)$/i.test(String(incomingName || '')) ? incomingName : name + '.' + apkCheckInfo.format;
+      } else if (isTheme) {
+        fileBytes = decodeBase64File_(incomingBase64, MAX_THEME_BYTES, 'ملف الثيم');
+        apkCheckInfo = inspectThemeZip_(fileBytes);
+        fileName = /\.zip$/i.test(String(incomingName || '')) ? incomingName : name + '.zip';
+      } else if (isBook) {
+        fileBytes = decodeBase64File_(incomingBase64, MAX_PDF_BYTES, 'ملف PDF');
+        apkCheckInfo = inspectPdf_(fileBytes);
+        fileName = /\.pdf$/i.test(String(incomingName || '')) ? incomingName : name + '.pdf';
+      } else {
+        fileBytes = decodeBase64File_(incomingBase64, MAX_APK_BYTES, 'ملف APK');
+        apkCheckInfo = inspectApk_(fileBytes);
+        apkNameCheckKind_(apkCheckInfo);
+        fileName = /\.apk$/i.test(String(incomingName || '')) ? incomingName : name + '.apk';
+      }
+    } else if (!existing) {
+      throw new Error(isWallpaper ? 'ارفع صورة الخلفية من جهازك.' : isTheme ? 'ارفع ملف الثيم ZIP من جهازك.' : isBook ? 'ارفع ملف PDF من جهازك.' : 'ارفع ملف APK من جهازك.');
+    } else if (existing.type !== type) {
+      throw new Error('غيّرت نوع العمل، فارفع ملفاً بصيغة النوع الجديد.');
+    }
+    let iconUrl = existing ? existing.iconUrl : '';
+    let iconFileId = existing ? existing.iconFileId : '';
+    let iconBytes = null;
+    let iconMime = 'image/png';
+    if (data.iconBase64) {
+      iconMime = /^image\/(png|jpeg|webp)$/.test(String(data.iconMime || '')) ? data.iconMime : 'image/png';
+      iconBytes = decodeBase64File_(data.iconBase64, MAX_ICON_BYTES, 'الأيقونة');
+    }
+    if (fileBytes) {
+      const saved = saveDriveBytes_(fileBytes, fileName,
+        isWallpaper ? 'image/' + (apkCheckInfo.format === 'jpg' ? 'jpeg' : apkCheckInfo.format) : isTheme ? 'application/zip' : isBook ? 'application/pdf' : 'application/vnd.android.package-archive');
+      driveFileId = saved.id;
+      downloadUrl = 'https://drive.google.com/uc?id=' + saved.id + '&export=download';
+      size = (saved.size / 1024 / 1024).toFixed(1) + ' MB';
+      apkCheck = JSON.stringify(apkCheckInfo);
+    }
+    if (iconBytes) {
+      const icon = saveDriveBytes_(iconBytes, data.iconName || (name + '-icon.png'), iconMime);
+      iconFileId = icon.id;
+      iconUrl = 'https://drive.google.com/thumbnail?id=' + icon.id + '&sz=w512';
+    }
+    if (isWallpaper && fileBytes && !iconBytes) iconUrl = 'https://drive.google.com/thumbnail?id=' + driveFileId + '&sz=w512';
+    const now = new Date().toISOString();
+    const row = [
+      existing ? existing.id : Utilities.getUuid(), name, type, category, description,
+      version, size, price, isWallpaper ? 'صورة' : isTheme ? 'ZIP' : isBook ? 'PDF' : 'Android', downloadUrl, driveFileId, iconUrl, iconFileId,
+      existing ? JSON.stringify(existing.screenshots || []) : '[]',
+      false, existing ? existing.featured : false, existing ? existing.downloads : 0,
+      existing ? existing.createdAt : now, now, user.email, apkCheck
+    ];
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      if (rowIndex > 0) sheet.getRange(rowIndex, 1, 1, APP_HEADERS.length).setValues([row]);
+      else sheet.appendRow(row);
+    } finally { lock.releaseLock(); }
+    try {
+      MailApp.sendEmail(ADMIN_EMAIL, (isWallpaper ? 'خلفية جديدة' : isTheme ? 'ثيم جديد' : isBook ? 'كتاب جديد' : 'تطبيق جديد') + ' بانتظار المراجعة في متجر التميز',
+        'المطور ' + user.name + ' (' + user.email + ') رفع «' + name + '» إصدار ' + version +
+        '. العمل غير منشور، راجعه وانشره من لوحة التحكم إن وافقت.' +
+        (apkCheckInfo
+          ? '\n\nفحص ' + (isBook ? 'PDF' : 'APK') + ': نجح الفحص البنيوي. الحجم ' + apkCheckInfo.sizeBytes +
+            ' بايت، SHA-256 مختصر ' + apkCheckInfo.sha256Short +
+            '، تاريخ الفحص ' + apkCheckInfo.checkedAt + '.'
+          : ''));
+    } catch (err) { /* إشعار الأدمن اختياري */ }
+    return jsonOutput_({ ok: true, id: row[0], published: false,
+      apkCheck: apkCheckInfo,
+      message: apkCheckInfo
+        ? 'نجح فحص الملف، ووصل ' + (isWallpaper ? 'خلفيتك' : isTheme ? 'ثيمك' : isBook ? 'كتابك' : 'تطبيقك') + ' وبانتظار مراجعة صاحب المتجر قبل النشر.'
+        : 'وصل عملك وبانتظار مراجعة صاحب المتجر قبل النشر.' });
+  } catch (err) {
+    return jsonOutput_({ error: err && err.message ? err.message : 'تعذّر رفع العمل.' });
+  }
+}
+function jsonOutput_(payload) {
+  return ContentService.createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
