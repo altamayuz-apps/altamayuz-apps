@@ -1,0 +1,150 @@
+  };
+  user.sessionToken = makeSessionToken_(user.id);
+  return user;
+}
+function registerUser(params) {
+  const name = cleanText_(params.name, 80);
+  const email = String(params.email || '').trim().toLowerCase().slice(0, 120);
+  const passwordHash = String(params.passwordHash || '').trim();
+  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || passwordHash.length < 32) {
+    throw new Error('أدخل الاسم وبريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][2]).toLowerCase() === email) throw new Error('هذا البريد مسجل من قبل. سجل الدخول.');
+    }
+    const row = [Utilities.getUuid(), name, email, hashPassword_(email, passwordHash),
+      new Date().toISOString(), 'user', 'none', '', '', '[]', '{}'];
+    sheet.appendRow(row);
+    logActivity_('register', String(row[0]), name, 'إنشاء حساب جديد');
+    return { ok: true, user: publicUser_(row) };
+  } finally { lock.releaseLock(); }
+}
+function loginUser(params) {
+  const email = String(params.email || '').trim().toLowerCase().slice(0, 120);
+  const rows = getUsersSheet_().getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][2]).toLowerCase() === email) {
+      if (String(rows[i][3]) !== hashPassword_(email, params.passwordHash)) throw new Error('كلمة المرور غير صحيحة.');
+      logActivity_('login', String(rows[i][0]), String(rows[i][1] || ''), 'تسجيل دخول');
+      return { ok: true, user: publicUser_(rows[i]) };
+    }
+  }
+  throw new Error('هذا البريد غير مسجل. أنشئ حساباً أولاً.');
+}
+
+/* ---------------- ضبط الحساب: الاسم وكلمة المرور ---------------- */
+function updateProfile(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const name = cleanText_(params.name, 80);
+  if (!name) throw new Error('أدخل الاسم الجديد.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    sheet.getRange(user.rowIndex, 2).setValue(name);
+    const row = sheet.getRange(user.rowIndex, 1, 1, USER_HEADERS.length).getValues()[0];
+    return { ok: true, user: publicUser_(row), message: 'تم حفظ اسمك الجديد.' };
+  } finally { lock.releaseLock(); }
+}
+function changePassword(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const currentHash = String(params.currentPasswordHash || '').trim();
+  const newHash = String(params.newPasswordHash || '').trim();
+  if (currentHash.length < 32 || newHash.length < 32) {
+    throw new Error('أدخل كلمة المرور الحالية وكلمة مرور جديدة من 6 أحرف على الأقل.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    const row = sheet.getRange(user.rowIndex, 1, 1, USER_HEADERS.length).getValues()[0];
+    const email = String(row[2]).toLowerCase();
+    if (!safeEqual_(String(row[3]), hashPassword_(email, currentHash))) {
+      throw new Error('كلمة المرور الحالية غير صحيحة.');
+    }
+    if (safeEqual_(currentHash, newHash)) {
+      throw new Error('كلمة المرور الجديدة نفس الحالية. اختر كلمة مختلفة.');
+    }
+    sheet.getRange(user.rowIndex, 4).setValue(hashPassword_(email, newHash));
+    const updated = sheet.getRange(user.rowIndex, 1, 1, USER_HEADERS.length).getValues()[0];
+    return { ok: true, user: publicUser_(updated), message: 'تم تغيير كلمة المرور. استعمل الجديدة عند تسجيل الدخول الجاي.' };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------------- التقييم والتعليقات ---------------- */
+function getReviewsSheet_() {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName('Reviews');
+  if (!sheet) {
+    sheet = ss.insertSheet('Reviews');
+    sheet.appendRow(['id', 'appId', 'userId', 'name', 'email', 'rating', 'comment', 'createdAt', 'hidden']);
+  }
+  ensureHeaders_(sheet, ['id', 'appId', 'userId', 'name', 'email', 'rating', 'comment', 'createdAt', 'hidden']);
+  return sheet;
+}
+function userFromRow_(row, rowIndex) {
+  const role = normalizeRole_(row[5], row[2]);
+  return {
+    id: String(row[0]), name: String(row[1]), email: String(row[2]),
+    role: role, roleLabel: ROLES[role].label,
+    permissions: effectivePermissions_(role, row[10]),
+    customPermissions: parseCustomPermissions_(row[10]),
+    devStatus: String(row[6] || 'none'),
+    badges: parseBadgeIds_(row[9]), rowIndex: rowIndex
+  };
+}
+function findUserById_(userId) {
+  const rows = getUsersSheet_().getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(userId)) return userFromRow_(rows[i], i + 1);
+  }
+  return null;
+}
+function listReviews(appId) {
+  appId = String(appId || '').trim().slice(0, 100);
+  const badgeByUser = {};
+  try {
+    const userRows = getUsersSheet_().getDataRange().getValues();
+    for (let u = 1; u < userRows.length; u++) {
+      badgeByUser[String(userRows[u][0])] = publicBadges_(userRows[u][9]);
+    }
+  } catch (e) { /* الأوسمة اختيارية في عرض التعليقات */ }
+  const rows = getReviewsSheet_().getDataRange().getValues();
+  const reviews = [];
+  let total = 0, count = 0;
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][1]) !== appId) continue;
+    if (normalizeBool_(rows[i][8])) continue;
+    const rating = Number(rows[i][5]) || 0;
+    if (rating > 0) { total += rating; count++; }
+    reviews.push({
+      id: String(rows[i][0] || ''),
+      name: String(rows[i][3] || 'عضو'),
+      badges: badgeByUser[String(rows[i][2])] || [],
+      rating: rating,
+      comment: String(rows[i][6] || ''),
+      createdAt: String(rows[i][7] || '')
+    });
+  }
+  reviews.reverse();
+  return { ok: true, reviews: reviews.slice(0, 50), average: count ? Math.round(total / count * 10) / 10 : 0, count: count };
+}
+function addReview(params) {
+  const appId = params.appId, userId = params.userId, rating = params.rating;
+  let comment = params.comment;
+  const cleanAppId = String(appId || '').trim().slice(0, 100);
+  const cleanRating = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+  comment = cleanText_(comment, 500);
+  const user = params.sessionToken
+    ? requireUser_(userId, params.sessionToken)
+    : findUserById_(userId);
+  if (!user) throw new Error('سجل دخولك أولاً عشان تقيّم وتعلّق.');
+  if (!hasPermission_(user, 'commentRate')) {
+    throw new Error('صلاحية التعليق والتقييم غير مفعّلة لحسابك. تواصل مع صاحب المتجر.');
+  }
+  if (!cleanAppId || (!cleanRating && !comment)) throw new Error('اختر نجوماً أو اكتب تعليقاً.');

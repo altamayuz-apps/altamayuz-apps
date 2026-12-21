@@ -1,0 +1,150 @@
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getReviewsSheet_().appendRow([
+      Utilities.getUuid(), cleanAppId, user.id, user.name, user.email,
+      cleanRating, comment, new Date().toISOString(), false
+    ]);
+    logActivity_('review', user.id, user.name, 'تقييم ' + cleanRating + ' نجوم');
+  } finally { lock.releaseLock(); }
+  return listReviews(cleanAppId);
+}
+
+/* ---------------- الحماية: سرّ التوقيع والجلسة ---------------- */
+function getSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('STORE_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('STORE_SECRET', secret);
+  }
+  return secret;
+}
+function sign_(text) {
+  const raw = Utilities.computeHmacSha256Signature(text, getSecret_(), Utilities.Charset.UTF_8);
+  return raw.map(function (b) {
+    const v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+}
+function safeEqual_(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+function cleanText_(value, maxLen) {
+  return String(value || '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, maxLen);
+}
+function makeSessionToken_(userId) {
+  const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  return exp + '.' + sign_('session|' + userId + '|' + exp);
+}
+function requireUser_(userId, sessionToken) {
+  const user = findUserById_(String(userId || '').slice(0, 100));
+  if (!user) throw new Error('سجل دخولك أولاً.');
+  const parts = String(sessionToken || '').split('.');
+  const exp = Number(parts[0]);
+  if (parts.length !== 2 || !exp || Date.now() > exp ||
+      !safeEqual_(parts[1], sign_('session|' + user.id + '|' + exp))) {
+    throw new Error('انتهت جلستك. سجل خروجك ودخولك من جديد.');
+  }
+  return user;
+}
+function isApprovedDeveloper_(user) {
+  return !!user && user.role === 'developer' && user.devStatus === 'approved';
+}
+/** يقدر يرفع أعماله: مطور معتمد، أو من لديه صلاحية uploadOwn (افتراضية أو مخصصة). */
+function canUpload_(user) {
+  return isApprovedDeveloper_(user) || hasPermission_(user, 'uploadOwn');
+}
+function requireUploader_(userId, sessionToken) {
+  const user = requireUser_(userId, sessionToken);
+  if (!canUpload_(user)) {
+    throw new Error('هذه الصفحة للمطورين المعتمدين أو من لديهم صلاحية رفع أعمالهم فقط.');
+  }
+  return user;
+}
+/** هل العمل ملك المستخدم؟ أعمال صاحب المتجر بلا ownerEmail تخص السوبر أدمن. */
+function ownsApp_(user, app) {
+  const owner = String(app.ownerEmail || '').toLowerCase();
+  if (owner) return owner === String(user.email || '').toLowerCase();
+  return user.role === 'super_admin';
+}
+
+/* ---------------- رسائل البريد بين الأدمن والأعضاء ---------------- */
+function cleanMessage_(value, maxLen) {
+  return String(value || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .trim().slice(0, maxLen);
+}
+function requireSuperAdmin_(userId, sessionToken) {
+  const user = requireUser_(userId, sessionToken);
+  if (user.role !== 'super_admin') {
+    throw new Error('هذه الصفحة للسوبر أدمن (صاحب المتجر) فقط.');
+  }
+  return user;
+}
+function requireAdmin_(userId, sessionToken) {
+  const user = requireUser_(userId, sessionToken);
+  if (user.role !== 'super_admin' && user.role !== 'admin') {
+    throw new Error('هذه الصفحة للأدمن فقط.');
+  }
+  return user;
+}
+/** إدارة الأعضاء: الأدمن فأعلى، أو من لديه صلاحية manageUsers. */
+function requireManageUsers_(userId, sessionToken) {
+  const user = requireUser_(userId, sessionToken);
+  if (user.role !== 'super_admin' && user.role !== 'admin' &&
+      !hasPermission_(user, 'manageUsers')) {
+    throw new Error('هذه الصفحة لمن لديه صلاحية إدارة الأعضاء فقط.');
+  }
+  return user;
+}
+function readMailFields_(params) {
+  const subject = cleanText_(params.subject, 120);
+  const message = cleanMessage_(params.message, 1200);
+  if (!subject) throw new Error('اكتب موضوع الرسالة.');
+  if (!message) throw new Error('اكتب نص الرسالة.');
+  return { subject: subject, message: message };
+}
+/** عضو مسجل يراسل صاحب المتجر؛ الرد يروح لبريد العضو مباشرة. */
+function sendToAdmin(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const mail = readMailFields_(params);
+  MailApp.sendEmail({
+    to: ADMIN_EMAIL,
+    replyTo: user.email,
+    subject: 'رسالة من عضو متجر التميز: ' + user.name + ' — ' + mail.subject,
+    body: 'رسالة جديدة من العضو ' + user.name + ' (' + user.email + ') عبر متجر التميز.\n\n' +
+      'الموضوع: ' + mail.subject + '\n\n' + mail.message +
+      '\n\nللرد على العضو، رد على هذا البريد مباشرة.'
+  });
+  return { ok: true, message: 'وصلت رسالتك لصاحب المتجر. حيرد عليك في بريدك.' };
+}
+/** قائمة الأعضاء لمن يدير الأعضاء وحده؛ بريد العضو لا يظهر لأي زائر أو عضو آخر. */
+function listMembers(params) {
+  const viewer = requireManageUsers_(params.userId, params.sessionToken);
+  const rows = getUsersSheet_().getDataRange().getValues();
+  const members = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][2]) continue;
+    const member = userFromRow_(rows[i], i + 1);
+    members.push({
+      id: member.id,
+      name: member.name || 'عضو',
+      email: member.email,
+      role: member.role,
+      roleLabel: member.roleLabel,
+      permissions: member.permissions,
+      customPermissions: member.customPermissions,
+      devStatus: member.devStatus,
+      badges: publicBadges_(rows[i][9])
+    });
+  }
+  return {
+    ok: true, members: members, badgeCatalog: badgeCatalog_(),
+    roleCatalog: roleCatalog_(), permissionCatalog: permissionCatalog_(),
+    viewer: {
