@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تفاصيل التطبيق — متجر التميز</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:#f3f8f5;color:#10231a}
+header{background:linear-gradient(135deg,#052e22,#047857 60%,#10b981);color:#fff;padding:20px 18px 34px;border-radius:0 0 34px 34px}
+header a{color:#fff;text-decoration:none;font-weight:800}
+main{max-width:860px;margin:-18px auto 40px;padding:0 14px}
+.card{background:#fff;border-radius:26px;padding:22px;box-shadow:0 18px 44px rgba(6,78,59,.14)}
+.head{display:flex;gap:16px;align-items:center}.icon{width:92px;height:92px;border-radius:24px;object-fit:cover;background:#e7f6ee}
+h1{margin:0 0 6px;font-size:26px;line-height:1.5}.meta{color:#64756c;line-height:1.9}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.badge{background:#e7f6ee;color:#047857;border-radius:999px;padding:6px 12px;font-weight:800}
+.desc{line-height:2;font-size:17px}
+.shots{display:flex;gap:14px;overflow-x:auto;padding:8px 2px 16px}.shots img{height:330px;max-width:82vw;object-fit:cover;border-radius:22px;border:3px solid #e2efe7;box-shadow:0 16px 34px rgba(6,78,59,.16);cursor:zoom-in}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+button{font:inherit;cursor:pointer}.btn{padding:13px;border-radius:15px;font-weight:800;border:1px solid #cfe5d8;background:#eef8f2;color:#047857}
+.download{display:block;text-align:center;width:100%;padding:15px;border:0;border-radius:16px;background:linear-gradient(135deg,#047857,#10b981);color:#fff;font-weight:800;font-size:18px;text-decoration:none}
+input{width:100%;padding:12px;border:1px solid #d7e5dd;border-radius:14px;font:inherit}
+.review{border-top:1px solid #e2efe7;padding:12px 0}.star{color:#cbd5e1;font-size:20px}.star.on{color:#f59e0b}
+#lightbox{position:fixed;inset:0;background:rgba(2,20,14,.92);display:none;align-items:center;justify-content:center;z-index:80;padding:18px}
+#lightbox.open{display:flex}#lightbox img{max-width:96vw;max-height:92vh;border-radius:20px}
+#toast{position:fixed;bottom:22px;right:50%;transform:translateX(50%);background:#052e22;color:#fff;padding:12px 18px;border-radius:999px;display:none;z-index:90}
+</style>
+</head>
+<body>
+<header><a href="./">← العودة إلى المتجر</a></header>
+<main><section class="card" id="box"><p class="meta">جاري تحميل تفاصيل التطبيق…</p></section></main>
+<div id="lightbox" onclick="this.classList.remove('open')"><img id="lightboxImg" alt="صورة التطبيق"></div>
+<div id="toast"></div>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+var appId=new URLSearchParams(location.search).get('id')||'';
+var app=null,selectedRating=0;
+function $(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none';},2600);}
+function jsonp(params,ok,fail){
+  var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
+  window[cb]=function(d){done=true;cleanup();if(d&&d.error)fail(new Error(d.error));else ok(d);};
+  function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
+  script.onerror=function(){if(!done){cleanup();fail(new Error('تعذّر الاتصال.'));}};
+  script.src=API_URL+'?format=jsonp&callback='+cb+'&'+Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  document.body.appendChild(script);
+  setTimeout(function(){if(!done){cleanup();fail(new Error('انتهت مهلة الاتصال.'));}},25000);
+}
+function appLink(){return location.origin+location.pathname+'?id='+encodeURIComponent(appId);}
+function copyLink(){
+  var link=appLink();
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(function(){toast('تم نسخ رابط التطبيق.');},function(){fallbackCopy(link);});
+  else fallbackCopy(link);
+}
+function fallbackCopy(text){
+  var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('تم نسخ رابط التطبيق.');}catch(e){window.prompt('انسخ رابط التطبيق:',text);}
+  document.body.removeChild(ta);
+}
+function shareApp(){
+  var data={title:app?app.name:'متجر التميز',text:app?app.name+' — من متجر التميز':'متجر التميز',url:appLink()};
+  if(navigator.share)navigator.share(data).catch(function(){});else copyLink();
+}
+function stars(r){var o='';for(var i=1;i<=5;i++)o+='<span class="star'+(i<=r?' on':'')+'">★</span>';return o;}
+function renderReviews(r){
+  var user=null;try{user=JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){}
+  var h='<h2>التقييم والتعليقات</h2><p>'+stars(Math.round(r.average||0))+' <b>'+esc(r.average||0)+'</b> <span class="meta">('+esc(r.count||0)+' تقييم)</span></p>';
+  if(user){
+    h+='<div style="background:#f3f8f5;border:1px solid #e2efe7;border-radius:16px;padding:14px"><b>قيّم وعلّق باسم '+esc(user.name)+'</b><div id="starPicker"></div>'
+      +'<input id="reviewComment" placeholder="اكتب تعليقك…" maxlength="500"><button class="download" style="margin-top:10px" onclick="submitReview()">نشر التقييم والتعليق</button></div>';
+  }else h+='<p class="meta"><a href="login.html?v=3" style="color:#047857;font-weight:800">سجل دخولك</a> عشان تقيّم وتعلّق. بريدك ما حيظهر للزوار.</p>';
+  h+=(r.reviews||[]).length?r.reviews.map(function(rev){
+    return '<div class="review"><b>'+esc(rev.name)+'</b> '+stars(rev.rating||0)+(rev.comment?'<p>'+esc(rev.comment)+'</p>':'')+'<span class="meta">'+esc(String(rev.createdAt||'').slice(0,10))+'</span></div>';
+  }).join(''):'<p class="meta">لا توجد تعليقات بعد. كن أول من يقيّم.</p>';
+  $('reviewsBox').innerHTML=h;renderStarPicker();
+}
+function renderStarPicker(){
+  var el=$('starPicker');if(!el)return;var h='';
+  for(var i=1;i<=5;i++)h+='<button type="button" onclick="selectedRating='+i+';renderStarPicker()" style="background:none;border:0;font-size:32px;color:'+(i<=selectedRating?'#f59e0b':'#cbd5e1')+'">★</button>';
+  el.innerHTML=h;
+}
+function submitReview(){
+  var user=null;try{user=JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){}
+  if(!user){location.href='login.html?v=3';return;}
+  var comment=($('reviewComment')||{}).value||'';
+  if(!selectedRating&&!comment.trim()){toast('اختر نجوماً أو اكتب تعليقاً.');return;}
+  jsonp({action:'review',appId:appId,userId:user.id,rating:selectedRating,comment:comment.trim()},
+    function(r){toast('تم نشر تقييمك. شكراً ليك.');renderReviews(r);},
+    function(e){toast(e.message||'تعذّر نشر التقييم.');});
+}
+function downloadApp(){
+  jsonp({action:'download',id:appId},function(r){if(r&&r.url)location.href=r.url;else toast('رابط التحميل غير متوفر.');},
+    function(){toast('تعذّر بدء التحميل.');});
+}
+jsonp({},function(data){
+  app=(data.apps||[]).filter(function(a){return a.id===appId;})[0];
+  if(!app){$('box').innerHTML='<h1>التطبيق غير موجود</h1><p class="meta"><a href="./">العودة إلى المتجر</a></p>';return;}
+  document.title=app.name+' — متجر التميز';
+  var shots=(app.screenshots||[]).map(function(u){return '<img src="'+esc(u)+'" alt="صورة التطبيق" onclick="document.getElementById(\'lightboxImg\').src=this.src;document.getElementById(\'lightbox\').classList.add(\'open\')">';}).join('');
+  $('box').innerHTML='<div class="head">'+(app.iconUrl?'<img class="icon" src="'+esc(app.iconUrl)+'" alt="">':'')
+    +'<div><h1>'+esc(app.name)+'</h1><div class="meta">'+esc(app.category||'')+' • '+esc(app.platform||'Android')+'</div></div></div>'
+    +'<div class="badges"><span class="badge">'+esc(app.price||'مجاني')+'</span><span class="badge">الإصدار '+esc(app.version||'1.0')+'</span>'
+    +(app.size?'<span class="badge">'+esc(app.size)+'</span>':'')+'<span class="badge">'+esc(app.downloads||0)+' تحميل</span></div>'
+    +'<p class="desc">'+esc(app.description||'لا يوجد وصف بعد.')+'</p>'
+    +(shots?'<h2>صور التطبيق</h2><div class="shots">'+shots+'</div>':'')
+    +'<div id="reviewsBox"><h2>التقييم والتعليقات</h2><p class="meta">جاري التحميل…</p></div>'
+    +'<div class="grid"><button class="btn" onclick="copyLink()">نسخ رابط التطبيق</button><button class="btn" onclick="shareApp()">مشاركة التطبيق</button></div>'
+    +'<button class="download" onclick="downloadApp()">تنزيل التطبيق</button>';
+  jsonp({action:'reviews',appId:appId},renderReviews,function(){$('reviewsBox').innerHTML='<h2>التقييم والتعليقات</h2><p class="meta">تعذّر تحميل التقييمات.</p>';});
+},function(e){$('box').innerHTML='<h1>تعذّر تحميل التفاصيل</h1><p class="meta">'+esc(e.message)+'</p>';});
+</script>
+</body>
+</html>
