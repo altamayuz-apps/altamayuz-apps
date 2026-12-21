@@ -31,6 +31,12 @@ button:disabled{opacity:.55}.switch{text-align:center;margin-top:16px}.switch a,
   <input id="email" type="email" autocomplete="email" placeholder="example@mail.com">
   <label for="password">كلمة المرور</label>
   <input id="password" type="password" autocomplete="current-password" placeholder="6 أحرف على الأقل">
+  <label>تأكد من أنك لست روبوتاً</label>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span id="captchaQ" style="font-weight:800;white-space:nowrap">جاري التحميل…</span>
+    <input id="captchaA" type="number" inputmode="numeric" placeholder="الإجابة" style="flex:1">
+    <button type="button" id="captchaRefresh" style="width:auto;margin:0;padding:12px 14px" aria-label="سؤال جديد">↻</button>
+  </div>
   <button id="submit" type="button">دخول</button>
   <div id="msg" class="msg"></div>
   <p class="switch"><a href="#" id="switch">إنشاء حساب جديد</a></p>
@@ -38,7 +44,6 @@ button:disabled{opacity:.55}.switch{text-align:center;margin-top:16px}.switch a,
 </main>
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
-var ADMIN_EMAIL='md.ebram673@gmail.com';
 var ADMIN_URL='https://script.google.com/macros/s/AKfycbyEo8A5CQMuf74VFKTGpMPK5VQB6_gh90uy4tjnjA1bLdowcABTHE-Is9cS2OXdLVlSug/exec';
 var mode='login';
 function $(id){return document.getElementById(id);}
@@ -82,15 +87,24 @@ $('submit').addEventListener('click',async function(){
   $('submit').disabled=true;showMsg('جاري التنفيذ…',true);
   try{
     var passwordHash=await sha256(email+':'+password);
-    var params=mode==='register'?{action:'register',name:name,email:email,passwordHash:passwordHash}:{action:'login',email:email,passwordHash:passwordHash};
+    var params=mode==='register'?{action:'register',name:name,email:email,passwordHash:passwordHash,captchaToken:captchaToken,captchaAnswer:$('captchaA').value}:{action:'login',email:email,passwordHash:passwordHash,captchaToken:captchaToken,captchaAnswer:$('captchaA').value};
     jsonp(params,function(r){
       $('submit').disabled=false;
       try{localStorage.setItem('altamayuz-user',JSON.stringify(r.user));}catch(e){}
-      if(email===ADMIN_EMAIL){showMsg('مرحباً يا أدمن، جاري فتح لوحة التحكم…',true);setTimeout(function(){window.location.href=ADMIN_URL;},700);}
+      if(r.user.role==='admin'){showMsg('مرحباً يا أدمن، جاري فتح لوحة التحكم…',true);setTimeout(function(){window.location.href=ADMIN_URL;},700);}
       else{showMsg(mode==='register'?'تم إنشاء حسابك. جاري العودة للمتجر…':'مرحباً بعودتك يا '+r.user.name,true);setTimeout(function(){window.location.href='./';},900);}
-    },function(err){$('submit').disabled=false;showMsg(err&&err.message?err.message:'تعذّر تسجيل الدخول.');});
+    },function(err){$('submit').disabled=false;showMsg(err&&err.message?err.message:'تعذّر تسجيل الدخول.');loadCaptcha('captchaQ');$('captchaA').value='';});
   }catch(e){$('submit').disabled=false;showMsg('تعذّر تسجيل الدخول. جرّب تاني.');}
 });
+
+var captchaToken='';
+function loadCaptcha(qId){
+  jsonp({action:'captcha'},function(r){captchaToken=r.captchaToken;var q=document.getElementById(qId);if(q)q.textContent=r.question;},
+    function(){var q=document.getElementById(qId);if(q)q.textContent='تعذّر تحميل سؤال التحقق، حدّث الصفحة.';});
+}
+
+$('captchaRefresh').addEventListener('click',function(){loadCaptcha('captchaQ');$('captchaA').value='';});
+loadCaptcha('captchaQ');
 render();
 </script>
 </body>

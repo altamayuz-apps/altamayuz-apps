@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رفع تطبيقاتي — متجر التميز</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:#f3f8f5;color:#10231a}
+header{background:linear-gradient(135deg,#052e22,#047857 60%,#10b981);color:#fff;padding:20px 18px 34px;border-radius:0 0 34px 34px}
+header a{color:#fff;text-decoration:none;font-weight:800}
+main{max-width:760px;margin:-18px auto 40px;padding:0 14px}
+.card{background:#fff;border-radius:26px;padding:22px;box-shadow:0 18px 44px rgba(6,78,59,.14);margin-bottom:16px}
+h1{margin:0 0 6px;font-size:26px}.meta{color:#64756c;line-height:1.9}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid #d7e5dd;border-radius:14px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(16,185,129,.25);border-color:#047857}
+button{font:inherit;cursor:pointer}
+.download{display:block;width:100%;padding:15px;border:0;border-radius:16px;background:linear-gradient(135deg,#047857,#10b981);color:#fff;font-weight:800;font-size:18px;margin-top:18px}
+.download:disabled{opacity:.55}
+.btn{padding:10px 14px;border-radius:13px;font-weight:800;border:1px solid #cfe5d8;background:#eef8f2;color:#047857}
+.app{display:flex;gap:12px;align-items:center;border-top:1px solid #e2efe7;padding:14px 0}
+.app img{width:58px;height:58px;border-radius:16px;object-fit:cover;background:#e7f6ee}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px}
+.badge.pub{background:#dcfce7;color:#15803d}.badge.wait{background:#fef3c7;color:#92400e}
+.msg{display:none;margin-top:14px;padding:12px;border-radius:14px;line-height:1.8;text-align:center}
+.msg.err{display:block;background:#fee2e2;color:#991b1b}.msg.ok{display:block;background:#dcfce7;color:#166534}
+</style>
+</head>
+<body>
+<header><a href="./">← العودة إلى المتجر</a></header>
+<main>
+  <section class="card" id="gate"><p class="meta">جاري التحقق من صلاحية المطور…</p></section>
+
+  <section class="card" id="uploadCard" style="display:none">
+    <h1 id="formTitle">رفع تطبيق</h1>
+    <p class="meta">ارفع تطبيقك من جهازك. تقدر تعدّل تطبيقاتك إنت بس، وكل تطبيق أو تحديث ينتظر مراجعة صاحب المتجر قبل النشر.</p>
+    <input type="hidden" id="appId">
+    <label for="name">اسم التطبيق *</label>
+    <input id="name" maxlength="100" placeholder="اسم التطبيق أو اللعبة">
+    <label for="type">النوع</label>
+    <select id="type"><option>تطبيق</option><option>لعبة</option></select>
+    <label for="category">التصنيف</label>
+    <input id="category" maxlength="60" placeholder="تعليم، أدوات، ألعاب…">
+    <label for="description">الوصف</label>
+    <textarea id="description" rows="4" maxlength="2000" placeholder="اكتب وصفاً واضحاً للتطبيق"></textarea>
+    <label for="version">الإصدار</label>
+    <input id="version" maxlength="30" placeholder="1.0">
+    <label for="price">السعر</label>
+    <input id="price" maxlength="30" placeholder="مجاني">
+    <label for="apk">ملف APK من جهازك * (حتى 25 ميغابايت)</label>
+    <input id="apk" type="file" accept=".apk,application/vnd.android.package-archive">
+    <label for="icon">الأيقونة (اختيارية، حتى 2 ميغابايت)</label>
+    <input id="icon" type="file" accept="image/png,image/jpeg,image/webp">
+    <button class="download" id="submit" type="button">رفع التطبيق</button>
+    <button class="btn" id="cancelEdit" type="button" style="display:none;margin-top:10px" onclick="resetForm()">إلغاء التعديل</button>
+    <div id="msg" class="msg"></div>
+  </section>
+
+  <section class="card" id="listCard" style="display:none">
+    <h1>تطبيقاتي</h1>
+    <div id="myApps"><p class="meta">جاري التحميل…</p></div>
+  </section>
+</main>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+var MAX_APK=25*1024*1024, MAX_ICON=2*1024*1024;
+var myApps=[];
+function $(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function user(){try{return JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){return null;}}
+function showMsg(text,ok){var m=$('msg');m.textContent=text;m.className='msg '+(ok?'ok':'err');}
+function jsonp(params,ok,fail){
+  var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
+  window[cb]=function(d){done=true;cleanup();if(d&&d.error)fail(new Error(d.error));else ok(d);};
+  function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
+  script.onerror=function(){if(!done){cleanup();fail(new Error('تعذّر الاتصال.'));}};
+  script.src=API_URL+'?format=jsonp&callback='+cb+'&'+Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  document.body.appendChild(script);
+  setTimeout(function(){if(!done){cleanup();fail(new Error('انتهت مهلة الاتصال.'));}},25000);
+}
+function loadMyApps(){
+  var u=user();
+  jsonp({action:'devApps',userId:u.id,sessionToken:u.sessionToken||''},function(r){
+    myApps=r.apps||[];
+    $('gate').innerHTML='<h1>مرحباً يا '+esc(u.name)+'</h1><p class="meta">إنت مطور معتمد في متجر التميز.</p>';
+    $('uploadCard').style.display='block';
+    $('listCard').style.display='block';
+    renderMyApps();
+  },function(err){
+    $('gate').innerHTML='<h1>صفحة المطورين</h1><p class="meta">'+esc(err.message||'هذه الصفحة للمطورين المعتمدين فقط.')+'</p>'
+      +'<p class="meta"><a href="login.html?v=3" style="color:#047857;font-weight:800">تسجيل الدخول</a> أو قدّم لصلاحية مطور من صفحة المتجر.</p>';
+  });
+}
+function renderMyApps(){
+  if(!myApps.length){$('myApps').innerHTML='<p class="meta">ما رفعت أي تطبيق بعد.</p>';return;}
+  $('myApps').innerHTML=myApps.map(function(a,i){
+    return '<div class="app">'+(a.iconUrl?'<img src="'+esc(a.iconUrl)+'" alt="">':'')
+      +'<div style="flex:1"><b>'+esc(a.name)+'</b><div class="meta">الإصدار '+esc(a.version||'—')+' · '+esc(a.size||'—')+' · التحميلات '+esc(a.downloads||0)+'</div>'
+      +'<span class="badge '+(a.published?'pub':'wait')+'">'+(a.published?'منشور':'بانتظار مراجعة صاحب المتجر')+'</span></div>'
+      +'<button class="btn" type="button" onclick="editApp('+i+')">تعديل</button></div>';
+  }).join('');
+}
+function editApp(i){
+  var a=myApps[i];if(!a)return;
+  $('appId').value=a.id;$('name').value=a.name||'';$('type').value=a.type==='لعبة'?'لعبة':'تطبيق';
+  $('category').value=a.category||'';$('description').value=a.description||'';
+  $('version').value=a.version||'';$('price').value=a.price||'مجاني';
+  $('formTitle').textContent='تعديل: '+a.name;
+  $('cancelEdit').style.display='inline-block';
+  showMsg('لو ما اخترت ملف APK جديد، حيتبقى الملف الحالي. أي تعديل يرجع التطبيق لمراجعة صاحب المتجر.',true);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetForm(){
+  ['appId','name','category','description','version','price'].forEach(function(id){$(id).value='';});
+  $('apk').value='';$('icon').value='';$('type').value='تطبيق';
+  $('formTitle').textContent='رفع تطبيق';$('cancelEdit').style.display='none';
+}
+function fileToBase64(file){
+  return new Promise(function(resolve,reject){
+    var reader=new FileReader();
+    reader.onload=function(){resolve(String(reader.result).split(',')[1]||'');};
+    reader.onerror=function(){reject(new Error('تعذّر قراءة الملف.'));};
+    reader.readAsDataURL(file);
+  });
+}
+$('submit').addEventListener('click',async function(){
+  var u=user();
+  var name=$('name').value.trim();
+  var apkFile=$('apk').files[0], iconFile=$('icon').files[0];
+  if(!name){showMsg('اكتب اسم التطبيق.');return;}
+  if(!$('appId').value&&!apkFile){showMsg('اختر ملف APK من جهازك.');return;}
+  if(apkFile&&!/\.apk$/i.test(apkFile.name)){showMsg('الملف لازم يكون APK.');return;}
+  if(apkFile&&apkFile.size>MAX_APK){showMsg('ملف APK أكبر من 25 ميغابايت. صغّرو أو تواصل مع صاحب المتجر.');return;}
+  if(iconFile&&iconFile.size>MAX_ICON){showMsg('الأيقونة أكبر من 2 ميغابايت.');return;}
+  $('submit').disabled=true;showMsg('جاري رفع التطبيق… ما تقفل الصفحة.',true);
+  try{
+    var payload={
+      userId:u.id,sessionToken:u.sessionToken||'',appId:$('appId').value,
+      name:name,type:$('type').value,category:$('category').value.trim(),
+      description:$('description').value.trim(),version:$('version').value.trim()||'1.0',
+      price:$('price').value.trim()||'مجاني'
+    };
+    if(apkFile){payload.apkBase64=await fileToBase64(apkFile);payload.apkName=apkFile.name;}
+    if(iconFile){payload.iconBase64=await fileToBase64(iconFile);payload.iconName=iconFile.name;payload.iconMime=iconFile.type;}
+    await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    showMsg('وصل طلب الرفع. جاري التأكد…',true);
+    setTimeout(function(){
+      loadMyApps();
+      showMsg('تم رفع التطبيق، وهو بانتظار مراجعة صاحب المتجر قبل النشر. لو ما ظهر في قائمتك تحت، حدّث الصفحة أو جرّب تاني.',true);
+      $('submit').disabled=false;resetForm();
+    },3500);
+  }catch(e){
+    $('submit').disabled=false;
+    showMsg(e&&e.message?e.message:'تعذّر رفع التطبيق. جرّب تاني.');
+  }
+});
+if(!user()||!user().sessionToken){
+  $('gate').innerHTML='<h1>صفحة المطورين</h1><p class="meta">سجل دخولك أولاً. لو كنت مسجلاً من قبل، سجل خروجك ودخولك من جديد.</p>'
+    +'<p class="meta"><a href="login.html?v=3" style="color:#047857;font-weight:800">تسجيل الدخول</a></p>';
+}else{
+  loadMyApps();
+}
+</script>
+</body>
+</html>
