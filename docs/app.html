@@ -292,7 +292,7 @@ jsonp({},function(data){
   if(!app){$('box').innerHTML='<h1>التطبيق غير موجود</h1><p class="meta"><a href="./">العودة إلى المتجر</a></p>';return;}
   document.title=app.name+' — متجر التميز';
   var shareTitle=app.name+' — متجر التميز';
-  var shareDesc=(app.description||(app.type==='كتاب'?'كتاب إلكتروني من متجر التميز':'تطبيق من متجر التميز')).slice(0,200);
+  var shareDesc=(app.description||(app.type==='كتاب'?'كتاب إلكتروني من متجر التميز':app.type==='خلفية'?'خلفية من متجر التميز':app.type==='ثيم'?'ثيم من متجر التميز':'تطبيق من متجر التميز')).slice(0,200);
   function setMeta(id,val){var el=$(id);if(el)el.setAttribute('content',val);}
   setMeta('metaDesc',shareDesc);setMeta('ogTitle',shareTitle);setMeta('ogDesc',shareDesc);
   setMeta('ogUrl',appLink());setMeta('ogImage',app.iconUrl||'');
@@ -300,15 +300,16 @@ jsonp({},function(data){
   var canon=$('canonicalLink');if(canon)canon.setAttribute('href',appLink());
   var shots=(app.screenshots||[]).map(function(u){return '<img src="'+esc(u)+'" alt="صورة العمل" loading="lazy" decoding="async" onclick="document.getElementById(\'lightboxImg\').src=this.src;document.getElementById(\'lightbox\').classList.add(\'open\')">';}).join('');
   $('box').innerHTML='<div class="head app-hero">'+(app.iconUrl?'<img class="icon" src="'+esc(app.iconUrl)+'" alt="" loading="lazy" decoding="async">':'')
-    +'<div><h1>'+esc(app.name)+'</h1><div class="meta">'+esc(app.type==='كتاب'?'كتاب إلكتروني':(app.type||'تطبيق'))+(app.category?' • '+esc(app.category):'')+' • '+esc(app.type==='كتاب'?'PDF':(app.platform||'Android'))+'</div></div></div>'
+    +'<div><h1>'+esc(app.name)+'</h1><div class="meta">'+esc(app.type==='كتاب'?'كتاب إلكتروني':app.type==='خلفية'?'خلفية Wallpaper':app.type==='ثيم'?'ثيم Theme':(app.type||'تطبيق'))+(app.category?' • '+esc(app.category):'')+' • '+esc(app.type==='كتاب'?'PDF':app.type==='خلفية'?'صورة':app.type==='ثيم'?'ZIP':(app.platform||'Android'))+'</div></div></div>'
     +'<div class="badges"><span class="badge">'+esc(app.price||'مجاني')+'</span><span class="badge">الإصدار '+esc(app.version||'1.0')+'</span>'
     +(app.size?'<span class="badge">'+esc(app.size)+'</span>':'')+'<span class="badge">'+esc(app.downloads||0)+' تحميل</span></div>'
     +'<p class="desc">'+esc(app.description||'لا يوجد وصف بعد.')+'</p>'
+    +((app.type==='خلفية'||app.type==='ثيم')&&app.iconUrl?'<h2>المعاينة</h2><div class="shots"><img src="'+esc(app.iconUrl)+'" alt="معاينة" loading="lazy" decoding="async" style="height:auto;max-height:520px;width:100%;object-fit:cover" onclick="document.getElementById(\'lightboxImg\').src=this.src;document.getElementById(\'lightbox\').classList.add(\'open\')"></div>':'')
     +(shots?'<h2>'+(app.type==='كتاب'?'صور الكتاب':'صور التطبيق')+'</h2><div class="shots">'+shots+'</div>':'')
     +'<div id="reviewsBox"><h2>التقييم والتعليقات</h2><button class="btn" onclick="loadReviews()">عرض التقييمات والتعليقات</button></div>'
     +'<div id="similarBox"></div>'
-    +'<div class="grid"><button class="btn" onclick="copyLink()">'+(app.type==='كتاب'?'نسخ رابط الكتاب':'نسخ رابط التطبيق')+'</button><button class="btn" onclick="shareApp()">'+(app.type==='كتاب'?'مشاركة الكتاب':'مشاركة التطبيق')+'</button></div>'
-    +'<button class="download" onclick="downloadApp()">'+(app.type==='كتاب'?'تنزيل الكتاب':'تنزيل التطبيق')+'</button>';
+    +'<div class="grid"><button class="btn" onclick="copyLink()">'+(app.type==='كتاب'?'نسخ رابط الكتاب':app.type==='خلفية'?'نسخ رابط الخلفية':app.type==='ثيم'?'نسخ رابط الثيم':'نسخ رابط التطبيق')+'</button><button class="btn" onclick="shareApp()">'+(app.type==='كتاب'?'مشاركة الكتاب':app.type==='خلفية'?'مشاركة الخلفية':app.type==='ثيم'?'مشاركة الثيم':'مشاركة التطبيق')+'</button></div>'
+    +'<button class="download" onclick="downloadApp()">'+(app.type==='كتاب'?'تنزيل الكتاب':app.type==='خلفية'?'تنزيل الخلفية':app.type==='ثيم'?'تنزيل الثيم':'تنزيل التطبيق')+'</button>';
   renderSimilar(data.apps||[]);
 },function(e){$('box').innerHTML='<h1>تعذّر تحميل التفاصيل</h1><p class="meta">'+esc(e.message)+'</p>';});
 </script>

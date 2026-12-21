@@ -284,7 +284,7 @@ function badgesHtml(badges){
     <div id="devBox" style="margin-bottom:12px"></div>
     <div id="msgBox" style="margin-bottom:12px"></div>
     <div class="searchrow">
-      <input id="search" placeholder="ابحث عن تطبيق أو لعبة أو كتاب…" oninput="scheduleRender()">
+      <input id="search" placeholder="ابحث عن تطبيق أو لعبة أو كتاب أو خلفية أو ثيم…" oninput="scheduleRender()">
       <select id="sort" onchange="render()">
         <option value="newest">الأحدث</option>
         <option value="downloads">الأكثر تحميلاً</option>
@@ -296,6 +296,8 @@ function badgesHtml(badges){
       <button class="tab" data-type="تطبيق" onclick="setType('تطبيق',this)">تطبيقات</button>
       <button class="tab" data-type="لعبة" onclick="setType('لعبة',this)">ألعاب</button>
       <button class="tab" data-type="كتاب" onclick="setType('كتاب',this)">الكتب</button>
+      <button class="tab" data-type="خلفية" onclick="setType('خلفية',this)">الخلفيات</button>
+      <button class="tab" data-type="ثيم" onclick="setType('ثيم',this)">الثيمات</button>
     </div>
     <div class="chips" id="categoryChips"></div>
   </section>
@@ -356,6 +358,8 @@ function badgesHtml(badges){
   <button type="button" data-nav="تطبيق" onclick="navGo('تطبيق',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>التطبيقات</button>
   <button type="button" data-nav="لعبة" onclick="navGo('لعبة',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z"/><path d="M7 12h.01M17 12h.01"/></svg>الألعاب</button>
   <button type="button" data-nav="كتاب" onclick="navGo('كتاب',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>الكتب</button>
+  <button type="button" data-nav="خلفية" onclick="navGo('خلفية',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>خلفيات</button>
+  <button type="button" data-nav="ثيم" onclick="navGo('ثيم',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>ثيمات</button>
   <a id="navAccount" href="login.html?v=3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>حسابي</a>
 </nav>
 <div id="toast"></div>
@@ -490,7 +494,7 @@ function render() {
   $('grid').innerHTML = apps.map(function (a) {
     return '<article class="card"><div class="cardtop">' + iconHtml(a)
       + '<div><h2>' + esc(a.name) + '</h2><div class="badges">'
-      + '<span class="pill">' + esc(a.type==='كتاب'?'كتاب إلكتروني':(a.type||'تطبيق')) + '</span>'
+      + '<span class="pill">' + esc(a.type==='كتاب'?'كتاب إلكتروني':a.type==='خلفية'?'خلفية Wallpaper':a.type==='ثيم'?'ثيم Theme':(a.type||'تطبيق')) + '</span>'
       + (a.category ? '<span class="pill">' + esc(a.category) + '</span>' : '')
       + '<span class="pill' + (isFree(a.price) ? ' free' : '') + '">' + esc(isFree(a.price) ? 'مجاني' : a.price) + '</span>'
       + (a.featured ? '<span class="pill star">FEATURED</span>' : '')
@@ -498,10 +502,10 @@ function render() {
       + '</div></div></div>'
       + '<p class="desc">' + esc(a.description || 'لا يوجد وصف بعد.') + '</p>'
       + '<div class="meta">الإصدار ' + esc(a.version || '—') + ' · ' + esc(a.size || '—')
-      + ' · ' + esc(a.type==='كتاب'?'PDF':(a.platform || 'Android')) + '<br>التحميلات: ' + esc(a.downloads || 0) + '</div>'
+      + ' · ' + esc(a.type==='كتاب'?'PDF':a.type==='خلفية'?'صورة':a.type==='ثيم'?'ZIP':(a.platform || 'Android')) + '<br>التحميلات: ' + esc(a.downloads || 0) + '</div>'
       + '<div class="spacer"></div><div class="buttons">'
       + '<button class="download" ' + (a.hasDownload ? '' : 'disabled') + ' onclick="downloadApp(\'' + esc(a.id) + '\')">'
-      + (a.hasDownload ? (a.type==='كتاب'?'تنزيل الكتاب':'تحميل') : 'قريباً') + '</button>'
+      + (a.hasDownload ? (a.type==='كتاب'?'تنزيل الكتاب':a.type==='خلفية'?'تنزيل الخلفية':a.type==='ثيم'?'تنزيل الثيم':'تحميل') : 'قريباً') + '</button>'
       + '<a class="details" style="text-decoration:none;text-align:center;display:block" href="app.html?id=' + encodeURIComponent(a.id) + '">التفاصيل</a>'
       + '</div></article>';
   }).join('');
@@ -526,16 +530,16 @@ function openDetails(id) {
     + '<div class="facts">'
     + '<div class="fact"><b>' + esc(a.version || '—') + '</b><span>الإصدار</span></div>'
     + '<div class="fact"><b>' + esc(a.size || '—') + '</b><span>الحجم</span></div>'
-    + '<div class="fact"><b>' + esc(a.type==='كتاب'?'PDF':(a.platform || 'Android')) + '</b><span>' + (a.type==='كتاب'?'الصيغة':'المنصة') + '</span></div>'
+    + '<div class="fact"><b>' + esc(a.type==='كتاب'?'PDF':a.type==='خلفية'?'صورة':a.type==='ثيم'?'ZIP':(a.platform || 'Android')) + '</b><span>' + (['كتاب','خلفية','ثيم'].indexOf(a.type)!==-1?'الصيغة':'المنصة') + '</span></div>'
     + '<div class="fact"><b>' + esc(a.downloads || 0) + '</b><span>التحميلات</span></div>'
     + '</div>' + shots
     + '<div id="reviewsBox" style="margin:16px 0"><h3>التقييم والتعليقات</h3>'
     + '<button class="details" style="padding:11px 16px;border-radius:14px;font-weight:800" onclick="loadReviews(\'' + esc(a.id) + '\')">عرض التقييمات والتعليقات</button></div>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">'
-    + '<button class="details" style="padding:13px;border-radius:15px;font-weight:800" onclick="copyAppLink(\'' + esc(a.id) + '\')">' + (a.type==='كتاب'?'نسخ رابط الكتاب':'نسخ رابط التطبيق') + '</button>'
-    + '<button class="details" style="padding:13px;border-radius:15px;font-weight:800" onclick="shareApp(\'' + esc(a.id) + '\')">' + (a.type==='كتاب'?'مشاركة الكتاب':'مشاركة التطبيق') + '</button></div>'
+    + '<button class="details" style="padding:13px;border-radius:15px;font-weight:800" onclick="copyAppLink(\'' + esc(a.id) + '\')">' + (a.type==='كتاب'?'نسخ رابط الكتاب':a.type==='خلفية'?'نسخ رابط الخلفية':a.type==='ثيم'?'نسخ رابط الثيم':'نسخ رابط التطبيق') + '</button>'
+    + '<button class="details" style="padding:13px;border-radius:15px;font-weight:800" onclick="shareApp(\'' + esc(a.id) + '\')">' + (a.type==='كتاب'?'مشاركة الكتاب':a.type==='خلفية'?'مشاركة الخلفية':a.type==='ثيم'?'مشاركة الثيم':'مشاركة التطبيق') + '</button></div>'
     + '<button class="download full" ' + (a.hasDownload ? '' : 'disabled') + ' onclick="downloadApp(\'' + esc(a.id) + '\')">'
-    + (a.hasDownload ? (a.type==='كتاب'?'تنزيل الكتاب':'تحميل الآن') : 'رابط التحميل قريباً') + '</button>';
+    + (a.hasDownload ? (a.type==='كتاب'?'تنزيل الكتاب':a.type==='خلفية'?'تنزيل الخلفية':a.type==='ثيم'?'تنزيل الثيم':'تحميل الآن') : 'رابط التحميل قريباً') + '</button>';
   $('modal').classList.add('open');
 }
 function closeModal() { $('modal').classList.remove('open'); }
@@ -831,7 +835,7 @@ function isNewApp(a){
 function premiumCard(a,i){
   return '<article class="card" style="animation-delay:'+Math.min((i||0)*60,420)+'ms"><div class="cardtop">'+iconHtml(a)
     +'<div><h2>'+esc(a.name)+'</h2><div class="badges">'
-    +'<span class="pill">'+esc(a.type==='كتاب'?'كتاب إلكتروني':(a.type||'تطبيق'))+'</span>'
+    +'<span class="pill">'+esc(a.type==='كتاب'?'كتاب إلكتروني':a.type==='خلفية'?'خلفية Wallpaper':a.type==='ثيم'?'ثيم Theme':(a.type||'تطبيق'))+'</span>'
     +(a.category?'<span class="pill">'+esc(a.category)+'</span>':'')
     +'<span class="pill'+(isFree(a.price)?' free':'')+'">'+esc(isFree(a.price)?'مجاني':a.price)+'</span>'
     +(a.featured?'<span class="pill star">FEATURED</span>':'')
@@ -841,7 +845,7 @@ function premiumCard(a,i){
     +'<div class="meta">'+esc(a.size||'—')+' · التحميلات: '+esc(a.downloads||0)+'</div>'
     +'<div class="spacer"></div><div class="buttons">'
     +'<button class="download" '+(a.hasDownload?'':'disabled')+' onclick="downloadApp(\''+esc(a.id)+'\')">'
-    +(a.hasDownload?(a.type==='كتاب'?'تنزيل الكتاب':'تحميل'):'قريباً')+'</button>'
+    +(a.hasDownload?(a.type==='كتاب'?'تنزيل الكتاب':a.type==='خلفية'?'تنزيل الخلفية':a.type==='ثيم'?'تنزيل الثيم':'تحميل'):'قريباً')+'</button>'
     +'<a class="details" style="text-decoration:none" href="app.html?id='+encodeURIComponent(a.id)+'">التفاصيل</a>'
     +'</div></article>';
 }
@@ -864,13 +868,13 @@ function renderPremium(){
     .sort(function(a,b){return ((b.featured?1:0)-(a.featured?1:0))||((b.downloads||0)-(a.downloads||0));});
   var html='';
   if(spot){
-    html+='<section class="psec"><div class="spotlight"><span class="kicker">✦ '+(spot.type==='كتاب'?'كتاب اليوم':'تطبيق اليوم')+'</span>'
+    html+='<section class="psec"><div class="spotlight"><span class="kicker">✦ '+(spot.type==='كتاب'?'كتاب اليوم':spot.type==='خلفية'?'خلفية اليوم':spot.type==='ثيم'?'ثيم اليوم':'تطبيق اليوم')+'</span>'
       +'<div class="row">'+iconHtml(spot)+'<div style="flex:1;min-width:220px"><h2>'+esc(spot.name)+'</h2>'
       +'<p>'+esc(spot.description||'لا يوجد وصف بعد.')+'</p>'
       +'<div class="meta" style="margin-top:8px">'+esc(spot.category||'')+' · '+esc(spot.size||'—')
       +' · التحميلات: '+esc(spot.downloads||0)+' · '+esc(isFree(spot.price)?'مجاني':spot.price)+'</div></div></div>'
       +'<div class="actions"><button class="download" '+(spot.hasDownload?'':'disabled')
-      +' onclick="downloadApp(\''+esc(spot.id)+'\')">'+(spot.hasDownload?(spot.type==='كتاب'?'تنزيل الكتاب':'تحميل الآن'):'قريباً')+'</button>'
+      +' onclick="downloadApp(\''+esc(spot.id)+'\')">'+(spot.hasDownload?(spot.type==='كتاب'?'تنزيل الكتاب':spot.type==='خلفية'?'تنزيل الخلفية':spot.type==='ثيم'?'تنزيل الثيم':'تحميل الآن'):'قريباً')+'</button>'
       +'<a class="details" style="text-decoration:none" href="app.html?id='+encodeURIComponent(spot.id)+'">التفاصيل</a></div>'
       +'</div></section>';
   }

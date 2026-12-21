@@ -179,7 +179,7 @@ button{font:inherit;cursor:pointer}
     <label for="name" id="nameLabel">اسم التطبيق *</label>
     <input id="name" maxlength="100" placeholder="اسم التطبيق أو اللعبة أو الكتاب">
     <label for="type">النوع</label>
-    <select id="type" onchange="renderType()"><option value="تطبيق">تطبيق</option><option value="لعبة">لعبة</option><option value="كتاب">كتاب إلكتروني (PDF)</option></select>
+    <select id="type" onchange="renderType()"><option value="تطبيق">تطبيق</option><option value="لعبة">لعبة</option><option value="كتاب">كتاب إلكتروني (PDF)</option><option value="خلفية">خلفية Wallpaper</option><option value="ثيم">ثيم Theme</option></select>
     <label for="category">التصنيف</label>
     <input id="category" maxlength="60" placeholder="تعليم، أدوات، ألعاب…">
     <label for="description">الوصف</label>
@@ -204,7 +204,7 @@ button{font:inherit;cursor:pointer}
 </main>
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
-var MAX_APK=25*1024*1024, MAX_PDF=25*1024*1024, MAX_ICON=2*1024*1024;
+var MAX_APK=25*1024*1024, MAX_PDF=25*1024*1024, MAX_WALLPAPER=10*1024*1024, MAX_THEME=25*1024*1024, MAX_ICON=2*1024*1024;
 var myApps=[];
 function $(id){return document.getElementById(id);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -236,7 +236,7 @@ function renderMyApps(){
   if(!myApps.length){$('myApps').innerHTML='<p class="meta">ما رفعت أي عمل بعد.</p>';return;}
   $('myApps').innerHTML=myApps.map(function(a,i){
     return '<div class="app">'+(a.iconUrl?'<img src="'+esc(a.iconUrl)+'" alt="" loading="lazy" decoding="async">':'')
-      +'<div style="flex:1"><b>'+esc(a.name)+'</b> <span class="badge wait">'+esc(a.type==='كتاب'?'كتاب إلكتروني (PDF)':(a.type||'تطبيق'))+'</span><div class="meta">الإصدار '+esc(a.version||'—')+' · '+esc(a.size||'—')+' · التحميلات '+esc(a.downloads||0)+'</div>'
+      +'<div style="flex:1"><b>'+esc(a.name)+'</b> <span class="badge wait">'+esc(a.type==='كتاب'?'كتاب إلكتروني (PDF)':a.type==='خلفية'?'خلفية Wallpaper':a.type==='ثيم'?'ثيم Theme':(a.type||'تطبيق'))+'</span><div class="meta">الإصدار '+esc(a.version||'—')+' · '+esc(a.size||'—')+' · التحميلات '+esc(a.downloads||0)+'</div>'
       +'<span class="badge '+(a.published?'pub':'wait')+'">'+(a.published?'منشور':'بانتظار مراجعة صاحب المتجر')+'</span></div>'
       +'<button class="btn" type="button" onclick="editApp('+i+')">تعديل</button></div>';
   }).join('');
@@ -244,7 +244,7 @@ function renderMyApps(){
 function editApp(i){
   var a=myApps[i];if(!a)return;
   $('appId').value=a.id;$('name').value=a.name||'';
-  $('type').value=(a.type==='لعبة'||a.type==='كتاب')?a.type:'تطبيق';renderType();$('category').value=a.category||'';$('description').value=a.description||'';
+  $('type').value=(['لعبة','كتاب','خلفية','ثيم'].indexOf(a.type)!==-1)?a.type:'تطبيق';renderType();$('category').value=a.category||'';$('description').value=a.description||'';
   $('version').value=a.version||'';$('price').value=a.price||'مجاني';
   $('formTitle').textContent='تعديل: '+a.name;
   $('cancelEdit').style.display='inline-block';
@@ -258,13 +258,16 @@ function resetForm(){
 }
 
 function isBook(){return $('type').value==='كتاب';}
+function isWallpaper(){return $('type').value==='خلفية';}
+function isTheme(){return $('type').value==='ثيم';}
+function typeLabel(){return isBook()?'الكتاب':isWallpaper()?'الخلفية':isTheme()?'الثيم':'التطبيق';}
+function maxFile(){return isWallpaper()?MAX_WALLPAPER:isTheme()?MAX_THEME:isBook()?MAX_PDF:MAX_APK;}
 function renderType(){
-  var book=isBook();
-  $('nameLabel').textContent=book?'اسم الكتاب *':'اسم التطبيق *';
-  $('fileLabel').textContent=book?'ملف الكتاب PDF من جهازك * (حتى 25 ميغابايت)':'ملف APK من جهازك * (حتى 25 ميغابايت)';
-  $('apk').accept=book?'.pdf,application/pdf':'.apk,application/vnd.android.package-archive';
-  $('iconLabel').textContent=book?'غلاف الكتاب (اختياري، حتى 2 ميغابايت)':'الأيقونة (اختيارية، حتى 2 ميغابايت)';
-  $('submit').textContent=book?'رفع الكتاب':'رفع العمل';
+  $('nameLabel').textContent='اسم '+typeLabel()+' *';
+  $('fileLabel').textContent=isWallpaper()?'صورة الخلفية JPG/PNG/WEBP من جهازك * (حتى 10 ميغابايت)':isTheme()?'ملف الثيم ZIP من جهازك * (حتى 25 ميغابايت)':isBook()?'ملف الكتاب PDF من جهازك * (حتى 25 ميغابايت)':'ملف APK من جهازك * (حتى 25 ميغابايت)';
+  $('apk').accept=isWallpaper()?'.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp':isTheme()?'.zip,application/zip':isBook()?'.pdf,application/pdf':'.apk,application/vnd.android.package-archive';
+  $('iconLabel').textContent=isBook()?'غلاف الكتاب (اختياري، حتى 2 ميغابايت)':isTheme()?'صورة معاينة الثيم (اختيارية، حتى 2 ميغابايت)':isWallpaper()?'صورة معاينة مصغرة (اختيارية، حتى 2 ميغابايت)':'الأيقونة (اختيارية، حتى 2 ميغابايت)';
+  $('submit').textContent='رفع '+typeLabel();
 }
 function fileToBase64(file){
   return new Promise(function(resolve,reject){
@@ -278,13 +281,15 @@ $('submit').addEventListener('click',async function(){
   var u=user();
   var name=$('name').value.trim();
   var apkFile=$('apk').files[0], iconFile=$('icon').files[0];
-  if(!name){showMsg(isBook()?'اكتب اسم الكتاب.':'اكتب اسم التطبيق.');return;}
-  if(!$('appId').value&&!apkFile){showMsg(isBook()?'اختر ملف PDF من جهازك.':'اختر ملف APK من جهازك.');return;}
+  if(!name){showMsg('اكتب اسم '+typeLabel()+'.');return;}
+  if(!$('appId').value&&!apkFile){showMsg('اختر ملف '+typeLabel()+' من جهازك.');return;}
   if(apkFile&&isBook()&&!/\.pdf$/i.test(apkFile.name)){showMsg('ملف الكتاب لازم يكون PDF.');return;}
-  if(apkFile&&!isBook()&&!/\.apk$/i.test(apkFile.name)){showMsg('الملف لازم يكون APK.');return;}
-  if(apkFile&&apkFile.size>(isBook()?MAX_PDF:MAX_APK)){showMsg('الملف أكبر من 25 ميغابايت. صغّرو أو تواصل مع صاحب المتجر.');return;}
+  if(apkFile&&isWallpaper()&&!/\.(jpe?g|png|webp)$/i.test(apkFile.name)){showMsg('الخلفية لازم تكون صورة JPG أو PNG أو WEBP.');return;}
+  if(apkFile&&isTheme()&&!/\.zip$/i.test(apkFile.name)){showMsg('ملف الثيم لازم يكون ZIP.');return;}
+  if(apkFile&&!isBook()&&!isWallpaper()&&!isTheme()&&!/\.apk$/i.test(apkFile.name)){showMsg('الملف لازم يكون APK.');return;}
+  if(apkFile&&apkFile.size>maxFile()){showMsg('الملف أكبر من الحد المسموح ('+Math.round(maxFile()/1024/1024)+' ميغابايت). صغّرو أو تواصل مع صاحب المتجر.');return;}
   if(iconFile&&iconFile.size>MAX_ICON){showMsg('الأيقونة أكبر من 2 ميغابايت.');return;}
-  $('submit').disabled=true;showMsg(isBook()?'جاري رفع الكتاب… ما تقفل الصفحة.':'جاري رفع التطبيق… ما تقفل الصفحة.',true);
+  $('submit').disabled=true;showMsg('جاري رفع '+typeLabel()+'… ما تقفل الصفحة.',true);
   try{
     var payload={
       userId:u.id,sessionToken:u.sessionToken||'',appId:$('appId').value,
