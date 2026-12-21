@@ -66,7 +66,19 @@
       }
       var wrap = document.createElement('div');
       wrap.setAttribute('data-builder-block', b.id);
-      if (b.kind === 'image' || b.kind === 'banner') {
+      if (b.kind === 'link') {
+        var lm = {};
+        try { lm = JSON.parse(b.code || '{}'); } catch (e) { lm = {}; }
+        if (!lm.url || !lm.text) return;
+        var color = /^#[0-9a-fA-F]{6}$/.test(lm.color || '') ? lm.color : '';
+        var style = lm.style === 'text'
+          ? 'font-weight:800;text-decoration:underline' + (color ? ';color:' + color : '')
+          : 'display:inline-block;padding:12px 26px;border-radius:999px;font-weight:800;text-decoration:none;color:#fff;background:' + (color || '#047857');
+        wrap.innerHTML = '<a href="' + esc(lm.url) + '"' +
+          (lm.target === '_blank' ? ' target="_blank" rel="noopener"' : '') +
+          ' style="' + style + '">' + esc(lm.text) + '</a>';
+        wrap.style.cssText = 'margin:16px auto;max-width:900px;padding:0 14px;text-align:center';
+      } else if (b.kind === 'image' || b.kind === 'banner') {
         var meta = {};
         try { meta = JSON.parse(b.code || '{}'); } catch (e) { meta = {}; }
         if (!meta.src) return;

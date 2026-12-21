@@ -108,6 +108,7 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 <option value="js">JavaScript</option>
 <option value="image">صورة</option>
 <option value="banner">بنر بصورة ونص</option>
+<option value="link">رابط</option>
 </select></div>
 <div><label for="blockLocation">موقع الكود</label>
 <select id="blockLocation" onchange="syncBlockLocation()">
@@ -148,6 +149,16 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 </div>
 <label for="blockImageText">نص مع الصورة (اختياري، للبنر)</label>
 <input id="blockImageText" maxlength="300">
+</div>
+<div id="linkBox" style="display:none">
+<div class="grid2">
+<div><label for="blockLinkText">نص الرابط</label><input id="blockLinkText" maxlength="160" placeholder="مثال: حمّل التطبيق الآن"></div>
+<div><label for="blockLinkUrl">عنوان الرابط URL</label><input id="blockLinkUrl" dir="ltr" placeholder="https://… أو page.html?slug=…"></div>
+<div><label for="blockLinkTarget">فتح الرابط</label><select id="blockLinkTarget"><option value="_self">في نفس الصفحة</option><option value="_blank">في نافذة جديدة</option></select></div>
+<div><label for="blockLinkStyle">شكل الرابط</label><select id="blockLinkStyle"><option value="button">زر</option><option value="text">نص</option></select></div>
+<div><label for="blockLinkColor">لون الرابط (اختياري)</label><input id="blockLinkColor" type="color" value="#047857"></div>
+<label class="check"><input type="checkbox" id="blockLinkUseColor"> استخدام اللون المختار</label>
+</div>
 </div>
 <div class="grid2">
 <div><label for="blockOrder">الترتيب (الأصغر أولاً)</label><input id="blockOrder" type="number" value="0"></div>
@@ -393,8 +404,9 @@ function fillTargets(){
 }
 function syncBlockKind(){
   var kind=$('blockKind').value,isImg=kind==='image'||kind==='banner';
-  $('codeBox').style.display=isImg?'none':'block';
+  $('codeBox').style.display=(isImg||kind==='link')?'none':'block';
   $('imageBox').style.display=isImg?'block':'none';
+  $('linkBox').style.display=kind==='link'?'block':'none';
   $('blockCodeLabel').textContent=kind==='css'?'كود CSS / الستايل':kind==='js'?'كود JavaScript':'كود HTML';
   $('blockCode').placeholder=kind==='css'?'.hero{color:#047857}':kind==='js'?"console.log('مرحباً');":'<div>…</div>';
 }
@@ -407,7 +419,7 @@ function blockMeta(b){
 function renderBlocks(){
   var list=DATA.blocks||[];
   $('blocksList').innerHTML=list.length?list.map(function(b,i){
-    var kindName={html:'HTML',css:'CSS',js:'JavaScript',image:'صورة',banner:'بنر'}[b.kind]||b.kind;
+    var kindName={html:'HTML',css:'CSS',js:'JavaScript',image:'صورة',banner:'بنر',link:'رابط'}[b.kind]||b.kind;
     var locName={header:'header',footer:'footer',body:'body',manual:'يدوي: '+b.selector}[b.location]||b.location;
     return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(b.title)+'</span>'+
       '<span class="pill">'+esc(kindName)+'</span><span class="pill">'+esc(locName)+'</span>'+
@@ -434,6 +446,14 @@ function editBlock(i){
     $('blockImageUrl').value=m.src||'';$('blockImageAlt').value=m.alt||'';
     $('blockImageLink').value=m.link||'';$('blockImageText').value=m.text||'';
     $('blockCode').value='';
+  }else if(b.kind==='link'){
+    var m=blockMeta(b);
+    $('blockLinkText').value=m.text||'';$('blockLinkUrl').value=m.url||'';
+    $('blockLinkTarget').value=m.target==='_blank'?'_blank':'_self';
+    $('blockLinkStyle').value=m.style==='text'?'text':'button';
+    if(m.color){$('blockLinkColor').value=m.color;$('blockLinkUseColor').checked=true;}
+    else $('blockLinkUseColor').checked=false;
+    $('blockCode').value='';
   }else{
     $('blockCode').value=b.code||'';
   }
@@ -446,6 +466,8 @@ function resetBlockForm(){
   $('blockId').value='';$('blockTitle').value='';$('blockCode').value='';
   $('blockImageUrl').value='';$('blockImageAlt').value='';$('blockImageLink').value='';
   $('blockImageText').value='';$('blockImageFile').value='';$('blockSelector').value='';
+  $('blockLinkText').value='';$('blockLinkUrl').value='';$('blockLinkTarget').value='_self';
+  $('blockLinkStyle').value='button';$('blockLinkUseColor').checked=false;
   $('blockOrder').value=0;$('blockEnabled').checked=true;$('blockPreview').innerHTML='';
   $('blockFormTitle').textContent='➕ إضافة كتلة جديدة';
   $('blockCancelBtn').style.display='none';
@@ -455,6 +477,11 @@ function collectBlock(image){
   if(kind==='image'||kind==='banner'){
     code=JSON.stringify({src:$('blockImageUrl').value.trim(),alt:$('blockImageAlt').value,
       link:$('blockImageLink').value.trim(),text:$('blockImageText').value});
+  }
+  if(kind==='link'){
+    code=JSON.stringify({text:$('blockLinkText').value.trim(),url:$('blockLinkUrl').value.trim(),
+      target:$('blockLinkTarget').value,style:$('blockLinkStyle').value,
+      color:$('blockLinkUseColor').checked?$('blockLinkColor').value:''});
   }
   var p={action:'builderSaveBlock',id:$('blockId').value,title:$('blockTitle').value,
     kind:kind,code:code,location:$('blockLocation').value,targetPage:$('blockTarget').value,
@@ -467,6 +494,9 @@ function saveBlock(){
   var kind=$('blockKind').value;
   if((kind==='html'||kind==='css'||kind==='js')&&!$('blockCode').value.trim()){
     showMsg('اكتب الكود أولاً.',false);return;
+  }
+  if(kind==='link'&&(!$('blockLinkText').value.trim()||!$('blockLinkUrl').value.trim())){
+    showMsg('اكتب نص الرابط وعنوانه URL أولاً.',false);return;
   }
   if($('blockLocation').value==='manual'&&!$('blockSelector').value.trim()){
     showMsg('اكتب معرّف أو محدد العنصر للموقع اليدوي.',false);return;
@@ -507,6 +537,16 @@ function previewBlock(){
   var kind=$('blockKind').value,box=$('blockPreview');
   if(kind==='css'){box.innerHTML='<p class="meta">معاينة CSS بتظهر على عناصر المتجر بعد الحفظ. الكود جاهز.</p>';return;}
   if(kind==='js'){box.innerHTML='<p class="meta">كود JavaScript ما بيتنفذ في المعاينة حفاظاً على اللوحة، وبيشتغل في المتجر بعد الحفظ والتفعيل.</p>';return;}
+  if(kind==='link'){
+    var lt=$('blockLinkText').value.trim(),lu=$('blockLinkUrl').value.trim();
+    if(!lt||!lu){box.innerHTML='<p class="meta">اكتب نص الرابط وعنوانه أولاً.</p>';return;}
+    var col=$('blockLinkUseColor').checked?$('blockLinkColor').value:'';
+    var st=$('blockLinkStyle').value==='button'
+      ?'display:inline-block;padding:12px 26px;border-radius:999px;font-weight:800;text-decoration:none;color:#fff;background:'+(col||'#047857')
+      :'font-weight:800;text-decoration:underline'+(col?';color:'+col:'');
+    box.innerHTML='<a href="'+esc(lu)+'" target="'+$('blockLinkTarget').value+'" rel="noopener" style="'+st+'">'+esc(lt)+'</a>';
+    return;
+  }
   if(kind==='image'||kind==='banner'){
     var src=$('blockImageUrl').value.trim();
     var file=$('blockImageFile').files&&$('blockImageFile').files[0];
