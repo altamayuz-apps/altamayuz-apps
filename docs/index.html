@@ -657,8 +657,11 @@ async function submitAuth() {
       if (r.user.role === 'admin') {
         toast('مرحباً يا أدمن، جاري فتح لوحة التحكم…');
         setTimeout(function(){ window.location.href = ADMIN_URL; }, 600);
+      } else if (authMode === 'register') {
+        toast('تم إنشاء حسابك. مرحباً بيك في متجر التميز…');
+        setTimeout(function(){ window.location.href = 'welcome.html'; }, 600);
       } else {
-        toast(authMode === 'register' ? 'تم إنشاء حسابك وتسجيل دخولك.' : 'مرحباً بعودتك يا ' + r.user.name + '.');
+        toast('مرحباً بعودتك يا ' + r.user.name + '.');
       }
     }, function(err) {
       $('authSubmit').disabled = false;
@@ -786,6 +789,7 @@ function submitDev(){
     function(err){$('devSubmit').disabled=false;toast(err&&err.message?err.message:'تعذّر إرسال الطلب.');});
 }
 renderDevBox();
+if (window.location.hash === '#apply-dev') openDev();
 
 function renderMsgBox(){
   var box=$('msgBox');if(!box)return;

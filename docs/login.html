@@ -226,7 +226,8 @@ $('submit').addEventListener('click',async function(){
       $('submit').disabled=false;
       try{localStorage.setItem('altamayuz-user',JSON.stringify(r.user));}catch(e){}
       if(r.user.role==='admin'){showMsg('مرحباً يا أدمن، جاري فتح لوحة التحكم…',true);setTimeout(function(){window.location.href=ADMIN_URL;},700);}
-      else{showMsg(mode==='register'?'تم إنشاء حسابك. جاري العودة للمتجر…':'مرحباً بعودتك يا '+r.user.name,true);setTimeout(function(){window.location.href='./';},900);}
+      else if(mode==='register'){showMsg('تم إنشاء حسابك. مرحباً بيك في متجر التميز…',true);setTimeout(function(){window.location.href='welcome.html';},700);}
+      else{showMsg('مرحباً بعودتك يا '+r.user.name,true);setTimeout(function(){window.location.href='./';},900);}
     },function(err){$('submit').disabled=false;showMsg(err&&err.message?err.message:'تعذّر تسجيل الدخول.');});
   }catch(e){$('submit').disabled=false;showMsg('تعذّر تسجيل الدخول. جرّب تاني.');}
 });
