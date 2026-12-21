@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متجر التميز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--text:#14213d;--muted:#64748b;--line:#e2e8f0;--accent:#1d4ed8;--gold:#f59e0b}
+  body.dark{--bg:#0b1220;--card:#131c2e;--text:#eef2ff;--muted:#a5b4cf;--line:#26334d}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 14px}
+  header{background:linear-gradient(135deg,#0b2a6b,var(--accent) 58%,#0ea5e9);color:#fff;overflow:hidden;position:relative}
+  header:after{content:'';position:absolute;width:340px;height:340px;border-radius:50%;background:rgba(245,158,11,.28);left:-110px;top:-150px}
+  .hero{position:relative;z-index:1;padding:38px 0 30px;text-align:center}
+  .hero .logo{width:74px;height:74px;margin:0 auto 12px;border-radius:22px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800}
+  .hero h1{margin:0;font-size:clamp(32px,7vw,52px);font-weight:800}
+  .hero p{margin:8px auto 0;max-width:620px;opacity:.94;line-height:1.9;font-size:17px}
+  .topbar{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding-top:14px}
+  .theme{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+  main{padding:20px 0 44px}
+  .toolbar{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 22px rgba(15,23,42,.06)}
+  .searchrow{display:grid;gap:10px}
+  @media(min-width:760px){.searchrow{grid-template-columns:1fr 210px}}
+  input,select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:13px;font:inherit;background:var(--card);color:var(--text)}
+  .tabs,.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .tab,.chip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 15px;font:inherit;font-weight:700;cursor:pointer}
+  .tab.active,.chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 6px 22px rgba(15,23,42,.05);display:flex;flex-direction:column}
+  .cardtop{display:flex;gap:12px;align-items:center}
+  .icon{width:70px;height:70px;border-radius:19px;object-fit:cover;background:#dbeafe;flex:0 0 auto}
+  .fallback{width:70px;height:70px;border-radius:19px;background:linear-gradient(135deg,var(--accent),#0ea5e9);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;flex:0 0 auto}
+  .card h2{font-size:18px;line-height:1.55;margin:0}
+  .meta{color:var(--muted);font-size:13px;line-height:1.9}
+  .desc{color:var(--muted);line-height:1.85;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:12px 0}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;background:#eef2ff;color:var(--accent);font-size:12px;font-weight:800}
+  body.dark .pill{background:#1e2a44}
+  .pill.free{background:#dcfce7;color:#15803d}
+  .pill.star{background:#fef3c7;color:#92400e}
+  .spacer{flex:1}
+  .buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+  button{font:inherit;font-weight:800;cursor:pointer}
+  .download{background:var(--accent);color:#fff;border:0;border-radius:13px;padding:12px}
+  .download:disabled{opacity:.5;cursor:not-allowed}
+  .details{background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:13px;padding:12px}
+  .empty,.notice{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:34px 18px;text-align:center;color:var(--muted);line-height:1.9;margin-top:16px}
+  footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);text-align:center;line-height:2}
+  footer a{color:var(--accent);font-weight:700;text-decoration:none;margin:0 7px}
+  .modal{position:fixed;inset:0;background:rgba(2,6,23,.62);display:none;align-items:flex-end;justify-content:center;z-index:40;padding:0}
+  .modal.open{display:flex}
+  .sheet{background:var(--card);color:var(--text);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px}
+  @media(min-width:760px){.modal{align-items:center;padding:18px}.sheet{border-radius:24px}}
+  .close{float:left;background:var(--bg);color:var(--text);border:1px solid var(--line);width:38px;height:38px;border-radius:50%}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin:16px 0}
+  .fact{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+  .fact b{display:block}
+  .fact span{color:var(--muted);font-size:13px}
+  .shots{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px}
+  .shots img{height:230px;border-radius:16px;border:1px solid var(--line)}
+  .full{width:100%}
+  #toast{position:fixed;bottom:18px;right:18px;left:18px;max-width:520px;margin:auto;background:#111827;color:#fff;padding:13px 16px;border-radius:14px;display:none;z-index:60;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <strong id="miniName">متجر التميز</strong>
+      <button class="theme" onclick="toggleTheme()" id="themeBtn">الوضع الداكن</button>
+    </div>
+    <div class="hero">
+      <div class="logo" id="logo">ت</div>
+      <h1 id="storeName">متجر التميز</h1>
+      <p id="tagline">تطبيقات وألعاب تعليمية وعملية، جاهزة للتحميل</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="toolbar">
+    <div class="searchrow">
+      <input id="search" placeholder="ابحث عن تطبيق أو لعبة…" oninput="render()">
+      <select id="sort" onchange="render()">
+        <option value="newest">الأحدث</option>
+        <option value="downloads">الأكثر تحميلاً</option>
+        <option value="name">الاسم</option>
+      </select>
+    </div>
+    <div class="tabs" id="typeTabs">
+      <button class="tab active" data-type="الكل" onclick="setType('الكل',this)">الكل</button>
+      <button class="tab" data-type="تطبيق" onclick="setType('تطبيق',this)">تطبيقات</button>
+      <button class="tab" data-type="لعبة" onclick="setType('لعبة',this)">ألعاب</button>
+    </div>
+    <div class="chips" id="categoryChips"></div>
+  </section>
+
+  <div id="notice" class="notice">جاري تحميل التطبيقات…</div>
+  <section class="grid" id="grid"></section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <strong id="footerName">متجر التميز</strong>
+    <div id="contact"></div>
+  </div>
+</footer>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="sheet" id="modalBody"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+var state = { settings: {}, apps: [], type: 'الكل', category: 'الكل' };
+
+var API_URL = 'https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+function jsonp(params, onSuccess, onFailure) {
+  var cb = 'cb' + Math.random().toString(36).slice(2);
+  var script = document.createElement('script');
+  var done = false;
+  window[cb] = function (data) {
+    done = true; cleanup();
+    if (data && data.error) onFailure(new Error(data.error)); else onSuccess(data);
+  };
+  function cleanup() { delete window[cb]; if (script.parentNode) script.parentNode.removeChild(script); }
+  script.onerror = function () { if (!done) { cleanup(); onFailure(new Error('تعذّر الاتصال بالمتجر.')); } };
+  var qs = Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  script.src = API_URL + '?format=jsonp&callback=' + cb + (qs ? '&' + qs : '');
+  document.body.appendChild(script);
+  setTimeout(function(){ if(!done){cleanup(); onFailure(new Error('انتهت مهلة الاتصال.'));} }, 20000);
+}
+
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function $(id) { return document.getElementById(id); }
+function toast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(function () { t.style.display = 'none'; }, 4500);
+}
+function isFree(price) {
+  var p = String(price || '').trim().toLowerCase();
+  return !p || p === 'مجاني' || p === 'free' || p === '0';
+}
+function iconHtml(app, cls) {
+  if (app.iconUrl) {
+    return '<img class="icon" src="' + esc(app.iconUrl) + '" alt="" loading="lazy" '
+      + 'onerror="this.outerHTML=\'<div class=&quot;fallback&quot;>' + esc((app.name || '؟').charAt(0)) + '</div>\'">';
+  }
+  return '<div class="fallback">' + esc((app.name || '؟').charAt(0)) + '</div>';
+}
+
+function applySettings(s) {
+  state.settings = s || {};
+  var name = s.storeName || 'متجر التميز';
+  document.title = name;
+  $('storeName').textContent = name;
+  $('miniName').textContent = name;
+  $('footerName').textContent = name;
+  $('logo').textContent = name.charAt(0) || 'ت';
+  $('tagline').textContent = s.tagline || '';
+  if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) {
+    document.documentElement.style.setProperty('--accent', s.accent);
+  }
+  var contact = [];
+  if (s.whatsapp) {
+    var digits = String(s.whatsapp).replace(/[^\d]/g, '');
+    if (digits) contact.push('<a target="_blank" rel="noopener" href="https://wa.me/' + esc(digits) + '">واتساب</a>');
+  }
+  if (s.email) contact.push('<a href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a>');
+  $('contact').innerHTML = contact.join('');
+}
+
+function renderCategories() {
+  var cats = ['الكل'];
+  state.apps.forEach(function (a) {
+    if (a.category && cats.indexOf(a.category) === -1) cats.push(a.category);
+  });
+  state.categories = cats;
+  $('categoryChips').innerHTML = cats.map(function (c, i) {
+    return '<button class="chip' + (state.category === c ? ' active' : '') + '" onclick="setCategoryByIndex(' + i + ')">' + esc(c) + '</button>';
+  }).join('');
+}
+
+function setType(type, btn) {
+  state.type = type;
+  Array.prototype.forEach.call(document.querySelectorAll('#typeTabs .tab'), function (b) {
+    b.classList.toggle('active', b === btn);
+  });
+  render();
+}
+function setCategoryByIndex(index) {
+  state.category = (state.categories || ['الكل'])[index] || 'الكل';
+  renderCategories();
+  render();
+}
+
+function visibleApps() {
+  var q = ($('search').value || '').trim().toLowerCase();
+  var apps = state.apps.filter(function (a) {
+    if (state.type !== 'الكل' && a.type !== state.type) return false;
+    if (state.category !== 'الكل' && a.category !== state.category) return false;
+    if (q && (a.name + ' ' + a.category + ' ' + a.description).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+  var sort = $('sort').value;
+  apps.sort(function (a, b) {
+    if (a.featured !== b.featured) return a.featured ? -1 : 1;
+    if (sort === 'downloads') return (b.downloads || 0) - (a.downloads || 0);
+    if (sort === 'name') return String(a.name).localeCompare(String(b.name), 'ar');
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  });
+  return apps;
+}
+
+function render() {
+  var apps = visibleApps();
+  $('notice').style.display = apps.length ? 'none' : 'block';
+  if (!apps.length) {
+    $('notice').textContent = state.apps.length
+      ? 'لا توجد نتائج مطابقة لبحثك. جرّب كلمة أو تصنيفاً آخر.'
+      : 'لا توجد تطبيقات منشورة بعد. تابعنا، أول تطبيق جاي قريباً.';
+  }
+  $('grid').innerHTML = apps.map(function (a) {
+    return '<article class="card"><div class="cardtop">' + iconHtml(a)
+      + '<div><h2>' + esc(a.name) + '</h2><div class="badges">'
+      + '<span class="pill">' + esc(a.category || a.type) + '</span>'
+      + '<span class="pill' + (isFree(a.price) ? ' free' : '') + '">' + esc(isFree(a.price) ? 'مجاني' : a.price) + '</span>'
+      + (a.featured ? '<span class="pill star">مميز</span>' : '')
+      + '</div></div></div>'
+      + '<p class="desc">' + esc(a.description || 'لا يوجد وصف بعد.') + '</p>'
+      + '<div class="meta">الإصدار ' + esc(a.version || '—') + ' · ' + esc(a.size || '—')
+      + ' · ' + esc(a.platform || 'Android') + '<br>التحميلات: ' + esc(a.downloads || 0) + '</div>'
+      + '<div class="spacer"></div><div class="buttons">'
+      + '<button class="download" ' + (a.hasDownload ? '' : 'disabled') + ' onclick="downloadApp(\'' + esc(a.id) + '\')">'
+      + (a.hasDownload ? 'تحميل' : 'قريباً') + '</button>'
+      + '<button class="details" onclick="openDetails(\'' + esc(a.id) + '\')">التفاصيل</button>'
+      + '</div></article>';
+  }).join('');
+}
+
+function openDetails(id) {
+  var a = state.apps.filter(function (x) { return x.id === id; })[0];
+  if (!a) return;
+  var shots = (a.screenshots || []).length
+    ? '<h3>لقطات الشاشة</h3><div class="shots">' + a.screenshots.map(function (url) {
+        return '<img src="' + esc(url) + '" alt="لقطة شاشة" loading="lazy">';
+      }).join('') + '</div>'
+    : '';
+  $('modalBody').innerHTML =
+    '<button class="close" onclick="closeModal()" aria-label="إغلاق">×</button>'
+    + '<div class="cardtop">' + iconHtml(a) + '<div><h2 style="margin:0">' + esc(a.name) + '</h2>'
+    + '<div class="badges"><span class="pill">' + esc(a.type) + '</span>'
+    + '<span class="pill">' + esc(a.category) + '</span>'
+    + '<span class="pill' + (isFree(a.price) ? ' free' : '') + '">' + esc(isFree(a.price) ? 'مجاني' : a.price) + '</span>'
+    + (a.featured ? '<span class="pill star">مميز</span>' : '') + '</div></div></div>'
+    + '<p style="line-height:1.95;color:var(--muted)">' + esc(a.description || 'لا يوجد وصف بعد.') + '</p>'
+    + '<div class="facts">'
+    + '<div class="fact"><b>' + esc(a.version || '—') + '</b><span>الإصدار</span></div>'
+    + '<div class="fact"><b>' + esc(a.size || '—') + '</b><span>الحجم</span></div>'
+    + '<div class="fact"><b>' + esc(a.platform || 'Android') + '</b><span>المنصة</span></div>'
+    + '<div class="fact"><b>' + esc(a.downloads || 0) + '</b><span>التحميلات</span></div>'
+    + '</div>' + shots
+    + '<button class="download full" ' + (a.hasDownload ? '' : 'disabled') + ' onclick="downloadApp(\'' + esc(a.id) + '\')">'
+    + (a.hasDownload ? 'تحميل الآن' : 'رابط التحميل قريباً') + '</button>';
+  $('modal').classList.add('open');
+}
+function closeModal() { $('modal').classList.remove('open'); }
+
+function downloadApp(id) {
+  var win = window.open('', '_blank');
+  if (win) win.document.write('<p style="font-family:sans-serif;text-align:center;padding:40px">جاري تجهيز التحميل…</p>');
+  jsonp({action:'download', id:id}, function (r) {
+      if (win) win.location.href = r.downloadUrl;
+      else window.location.href = r.downloadUrl;
+      var app = state.apps.filter(function (x) { return x.id === id; })[0];
+      if (app) app.downloads = r.downloads;
+      render();
+    }, function (err) {
+      if (win) win.close();
+      toast(err && err.message ? err.message : 'تعذّر بدء التحميل.');
+    });
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  var dark = document.body.classList.contains('dark');
+  $('themeBtn').textContent = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
+  try { localStorage.setItem('altamayuz-theme', dark ? 'dark' : 'light'); } catch (e) {}
+}
+try {
+  if (localStorage.getItem('altamayuz-theme') === 'dark') toggleTheme();
+} catch (e) {}
+
+jsonp({}, function (data) {
+    applySettings(data.settings || {});
+    state.apps = data.apps || [];
+    renderCategories();
+    if (data.setupRequired) {
+      $('notice').style.display = 'block';
+      $('notice').textContent = data.message || 'المتجر قيد الإعداد.';
+      $('grid').innerHTML = '';
+      return;
+    }
+    render();
+  }, function (err) {
+    $('notice').textContent = 'تعذّر تحميل المتجر حالياً. جرّب تحديث الصفحة بعد قليل.';
+  });
+</script>
+</body>
+</html>
