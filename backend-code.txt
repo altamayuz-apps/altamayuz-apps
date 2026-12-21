@@ -19,10 +19,11 @@ const APP_HEADERS = [
   'id', 'name', 'type', 'category', 'description', 'version', 'size',
   'price', 'platform', 'downloadUrl', 'driveFileId', 'iconUrl',
   'iconFileId', 'screenshots', 'published', 'featured', 'downloads',
-  'createdAt', 'updatedAt', 'ownerEmail', 'apkCheck', 'views'
+  'createdAt', 'updatedAt', 'ownerEmail', 'apkCheck', 'views',
+  'minAndroid', 'architectures', 'requirements', 'publishAt'
 ];
 
-const SETTING_KEYS = ['storeName', 'tagline', 'accent', 'whatsapp', 'email', 'publicStoreUrl'];
+const SETTING_KEYS = ['storeName', 'tagline', 'accent', 'whatsapp', 'email', 'publicStoreUrl', 'masterConfig'];
 
 const DEFAULT_SETTINGS = {
   storeName: 'متجر التميز',
@@ -62,6 +63,19 @@ function doGet(e) {
         : params.action === 'setBadges' ? setBadges(params)
         : params.action === 'setRole' ? setRole(params)
         : params.action === 'setPermissions' ? setPermissions(params)
+        : params.action === 'masterData' ? masterData(params)
+        : params.action === 'masterSaveConfig' ? masterSaveConfig(params)
+        : params.action === 'masterScheduleApp' ? masterScheduleApp(params)
+        : params.action === 'masterExport' ? masterExport(params)
+        : params.action === 'masterReportAction' ? masterReportAction(params)
+        : params.action === 'communityData' ? communityData(params)
+        : params.action === 'createPost' ? createPost(params)
+        : params.action === 'commentPost' ? commentPost(params)
+        : params.action === 'listPostComments' ? listPostComments(params)
+        : params.action === 'followUser' ? followUser(params)
+        : params.action === 'reportContent' ? reportContent(params)
+        : params.action === 'moderatePost' ? moderatePost(params)
+        : params.action === 'moderateComment' ? moderateComment(params)
         : getStoreData();
     } catch (err) {
       payload = { error: err && err.message ? err.message : 'حدث خطأ.' };
@@ -123,10 +137,11 @@ function recordDownload(id) {
     for (let i = 1; i < rows.length; i++) {
       const app = rowToApp_(rows[i]);
       if (app.id === id) {
-        if (!app.published) throw new Error('هذا التطبيق غير متاح حالياً.');
+        if (!app.published || !isPublishDue_(app)) throw new Error('هذا التطبيق غير متاح حالياً.');
         if (!app.downloadUrl) throw new Error('رابط التحميل غير جاهز بعد.');
         const next = (Number(app.downloads) || 0) + 1;
         sheet.getRange(i + 1, downloadsCol).setValue(next);
+        logActivity_('download', '', 'زائر', app.name);
         return { ok: true, downloadUrl: app.downloadUrl, downloads: next };
       }
     }
@@ -159,7 +174,7 @@ function readPublishedApps_() {
   for (let i = 1; i < rows.length; i++) {
     if (!rows[i][0] && !rows[i][1]) continue;
     const app = rowToApp_(rows[i]);
-    if (!app.published) continue;
+    if (!app.published || !isPublishDue_(app)) continue;
     const st = stats[app.id] || { total: 0, count: 0, reviews: 0 };
     apps.push({
       id: app.id,
@@ -178,6 +193,9 @@ function readPublishedApps_() {
       views: app.views,
       ratingAverage: st.count ? Math.round(st.total / st.count * 10) / 10 : 0,
       ratingCount: st.count,
+      minAndroid: app.minAndroid,
+      architectures: app.architectures,
+      requirements: app.requirements,
       security: securityInfo_(app),
       createdAt: app.createdAt,
       updatedAt: app.updatedAt,
@@ -196,7 +214,7 @@ function ratingStatsByApp_() {
     const rows = sheet.getDataRange().getValues();
     for (let i = 1; i < rows.length; i++) {
       const appId = String(rows[i][1] || '');
-      if (!appId) continue;
+      if (!appId || normalizeBool_(rows[i][8])) continue;
       if (!stats[appId]) stats[appId] = { total: 0, count: 0, reviews: 0 };
       const rating = Number(rows[i][5]) || 0;
       if (rating > 0) { stats[appId].total += rating; stats[appId].count++; }
@@ -236,6 +254,8 @@ function readSettings_() {
   }
   if (!settings.storeName) settings.storeName = DEFAULT_SETTINGS.storeName;
   if (!/^#[0-9a-fA-F]{6}$/.test(settings.accent || '')) settings.accent = DEFAULT_SETTINGS.accent;
+  settings.master = parseMasterConfig_(settings.masterConfig);
+  delete settings.masterConfig;
   return settings;
 }
 
@@ -266,6 +286,10 @@ function rowToApp_(row) {
   app.updatedAt = String(app.updatedAt || '');
   app.ownerEmail = String(app.ownerEmail || '');
   app.apkCheck = String(app.apkCheck || '');
+  app.minAndroid = String(app.minAndroid || '');
+  app.architectures = String(app.architectures || '');
+  app.requirements = String(app.requirements || '');
+  app.publishAt = String(app.publishAt || '');
   return app;
 }
 
@@ -443,6 +467,7 @@ function registerUser(params) {
     const row = [Utilities.getUuid(), name, email, hashPassword_(email, passwordHash),
       new Date().toISOString(), 'user', 'none', '', '', '[]', '{}'];
     sheet.appendRow(row);
+    logActivity_('register', String(row[0]), name, 'إنشاء حساب جديد');
     return { ok: true, user: publicUser_(row) };
   } finally { lock.releaseLock(); }
 }
@@ -452,6 +477,7 @@ function loginUser(params) {
   for (let i = 1; i < rows.length; i++) {
     if (String(rows[i][2]).toLowerCase() === email) {
       if (String(rows[i][3]) !== hashPassword_(email, params.passwordHash)) throw new Error('كلمة المرور غير صحيحة.');
+      logActivity_('login', String(rows[i][0]), String(rows[i][1] || ''), 'تسجيل دخول');
       return { ok: true, user: publicUser_(rows[i]) };
     }
   }
@@ -503,8 +529,9 @@ function getReviewsSheet_() {
   let sheet = ss.getSheetByName('Reviews');
   if (!sheet) {
     sheet = ss.insertSheet('Reviews');
-    sheet.appendRow(['id', 'appId', 'userId', 'name', 'email', 'rating', 'comment', 'createdAt']);
+    sheet.appendRow(['id', 'appId', 'userId', 'name', 'email', 'rating', 'comment', 'createdAt', 'hidden']);
   }
+  ensureHeaders_(sheet, ['id', 'appId', 'userId', 'name', 'email', 'rating', 'comment', 'createdAt', 'hidden']);
   return sheet;
 }
 function userFromRow_(row, rowIndex) {
@@ -539,9 +566,11 @@ function listReviews(appId) {
   let total = 0, count = 0;
   for (let i = 1; i < rows.length; i++) {
     if (String(rows[i][1]) !== appId) continue;
+    if (normalizeBool_(rows[i][8])) continue;
     const rating = Number(rows[i][5]) || 0;
     if (rating > 0) { total += rating; count++; }
     reviews.push({
+      id: String(rows[i][0] || ''),
       name: String(rows[i][3] || 'عضو'),
       badges: badgeByUser[String(rows[i][2])] || [],
       rating: rating,
@@ -571,8 +600,9 @@ function addReview(params) {
   try {
     getReviewsSheet_().appendRow([
       Utilities.getUuid(), cleanAppId, user.id, user.name, user.email,
-      cleanRating, comment, new Date().toISOString()
+      cleanRating, comment, new Date().toISOString(), false
     ]);
+    logActivity_('review', user.id, user.name, 'تقييم ' + cleanRating + ' نجوم');
   } finally { lock.releaseLock(); }
   return listReviews(cleanAppId);
 }
@@ -929,6 +959,8 @@ function devApps(params) {
       description: app.description, version: app.version, size: app.size,
       price: app.price, iconUrl: app.iconUrl, published: app.published,
       downloads: app.downloads, views: app.views,
+      minAndroid: app.minAndroid, architectures: app.architectures,
+      requirements: app.requirements,
       updatedAt: app.updatedAt, apkCheck: app.apkCheck
     });
   }
@@ -950,7 +982,7 @@ function recordView(params) {
     for (let i = 1; i < rows.length; i++) {
       const app = rowToApp_(rows[i]);
       if (app.id === id) {
-        if (!app.published) throw new Error('هذا التطبيق غير متاح حالياً.');
+        if (!app.published || !isPublishDue_(app)) throw new Error('هذا التطبيق غير متاح حالياً.');
         const next = (Number(app.views) || 0) + 1;
         sheet.getRange(i + 1, viewsCol).setValue(next);
         return { ok: true, id: app.id, views: next };
@@ -999,7 +1031,7 @@ function reviewApp(params) {
   }
 }
 
-/** عضو مسجل يبلّغ عن تطبيق؛ البلاغ يصل صاحب المتجر بالبريد. */
+/** عضو مسجل يبلّغ عن تطبيق؛ يُحفظ البلاغ ويصل صاحب المتجر بالبريد إن أمكن. */
 function reportApp(params) {
   const user = requireUser_(params.userId, params.sessionToken);
   const id = String(params.appId || params.id || '').trim().slice(0, 100);
@@ -1013,14 +1045,17 @@ function reportApp(params) {
     if (candidate.id === id) { app = candidate; break; }
   }
   if (!app) throw new Error('لم يتم العثور على التطبيق.');
-  MailApp.sendEmail({
-    to: ADMIN_EMAIL,
-    replyTo: user.email,
-    subject: 'بلاغ عن تطبيق في متجر التميز: ' + app.name,
-    body: 'العضو ' + user.name + ' (' + user.email + ') بلّغ عن التطبيق «' + app.name +
-      '» (المعرّف: ' + app.id + ').\n\nسبب البلاغ:\n' + reason +
-      '\n\nراجع التطبيق من لوحة التحكم، وتقدر تلغي نشره إن لزم.'
-  });
+  createReport_(user, 'app', app.id, app.name, reason);
+  try {
+    MailApp.sendEmail({
+      to: ADMIN_EMAIL,
+      replyTo: user.email,
+      subject: 'بلاغ عن تطبيق في متجر التميز: ' + app.name,
+      body: 'العضو ' + user.name + ' بلّغ عن التطبيق «' + app.name +
+        '» (المعرّف: ' + app.id + ').\n\nسبب البلاغ:\n' + reason +
+        '\n\nراجع البلاغ من مركز تحكم المدير.'
+    });
+  } catch (e) { /* البلاغ محفوظ في المتجر حتى لو تعذر البريد */ }
   return { ok: true, message: 'وصل بلاغك لصاحب المتجر. شكراً لتنبيهك.' };
 }
 
@@ -1340,6 +1375,14 @@ function doPost(e) {
     const description = cleanText_(data.description, 2000);
     const version = cleanText_(data.version, 30) || '1.0';
     const price = cleanText_(data.price, 30) || 'مجاني';
+    let minAndroid = cleanText_(data.minAndroid, 30);
+    if (minAndroid) {
+      const minMatch = minAndroid.match(/(\d+(?:\.\d+)?)/);
+      if (!minMatch) throw new Error('اكتب أقل إصدار Android برقم صحيح، مثال 7.0، أو اترك الحقل فارغاً.');
+      minAndroid = minMatch[1];
+    }
+    const architectures = cleanText_(data.architectures, 160);
+    const requirements = cleanMessage_(data.requirements, 500);
     ensureOwnerColumn_();
     const sheet = getAppsSheet_();
     const rows = sheet.getDataRange().getValues();
@@ -1360,6 +1403,9 @@ function doPost(e) {
     } else if (!canUpload_(user)) {
       throw new Error('هذه الصفحة للمطورين المعتمدين أو من لديهم صلاحية رفع أعمالهم فقط.');
     }
+    const finalMinAndroid = data.minAndroid === undefined && existing ? existing.minAndroid : minAndroid;
+    const finalArchitectures = data.architectures === undefined && existing ? existing.architectures : architectures;
+    const finalRequirements = data.requirements === undefined && existing ? existing.requirements : requirements;
     let downloadUrl = existing ? existing.downloadUrl : '';
     let driveFileId = existing ? existing.driveFileId : '';
     let size = existing ? existing.size : '';
@@ -1446,7 +1492,9 @@ function doPost(e) {
       existing ? existing.featured : false, existing ? existing.downloads : 0,
       existing ? existing.createdAt : now, now,
       existing ? existing.ownerEmail : user.email, apkCheck,
-      existing ? existing.views : 0
+      existing ? existing.views : 0,
+      finalMinAndroid, finalArchitectures, finalRequirements,
+      existing ? existing.publishAt : ''
     ];
     const lock = LockService.getScriptLock();
     lock.waitLock(30000);
@@ -1476,6 +1524,605 @@ function doPost(e) {
     return jsonOutput_({ error: err && err.message ? err.message : 'تعذّر رفع العمل.' });
   }
 }
+/* ================================================================
+ * مركز تحكم المدير MASTER CONTROL + المجتمع الداخلي APP COMMUNITY
+ * الإعدادات في Settings/masterConfig، والسجلات والبلاغات والمنشورات
+ * في أوراق مستقلة. لا بريد عضو يخرج للعامة أبداً.
+ * ================================================================ */
+const ACTIVITY_HEADERS = ['id', 'type', 'userId', 'name', 'detail', 'createdAt'];
+const CHANGELOG_HEADERS = ['id', 'userId', 'name', 'action', 'detail', 'createdAt'];
+const REPORT_HEADERS = ['id', 'reporterId', 'reporterName', 'targetType', 'targetId', 'targetTitle', 'reason', 'status', 'createdAt', 'resolvedAt'];
+const POST_HEADERS = ['id', 'userId', 'name', 'kind', 'title', 'body', 'appId', 'appIds', 'status', 'createdAt', 'updatedAt'];
+const POST_COMMENT_HEADERS = ['id', 'postId', 'userId', 'name', 'body', 'status', 'createdAt'];
+const FOLLOW_HEADERS = ['id', 'followerId', 'followedId', 'createdAt'];
+const POST_KINDS = ['جديد', 'تجربة', 'سؤال', 'قائمة'];
+
+function getSheet_(name, headers, create) {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    if (!create) return null;
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
+  }
+  ensureHeaders_(sheet, headers);
+  return sheet;
+}
+function cellText_(v) { return v instanceof Date ? v.toISOString() : String(v == null ? '' : v); }
+function logActivity_(type, userId, name, detail) {
+  try {
+    getSheet_('ActivityLog', ACTIVITY_HEADERS, true).appendRow([
+      Utilities.getUuid(), cleanText_(type, 40), String(userId || ''),
+      cleanText_(name, 80), cleanText_(detail, 300), new Date().toISOString()
+    ]);
+  } catch (e) { /* السجل لا يعطّل العملية الأصلية */ }
+}
+function logChange_(user, action, detail) {
+  try {
+    getSheet_('ChangeLog', CHANGELOG_HEADERS, true).appendRow([
+      Utilities.getUuid(), user ? user.id : '', user ? user.name : '',
+      cleanText_(action, 80), cleanText_(detail, 500), new Date().toISOString()
+    ]);
+  } catch (e) { /* السجل لا يعطّل العملية الأصلية */ }
+}
+function createReport_(user, targetType, targetId, targetTitle, reason) {
+  const id = Utilities.getUuid();
+  getSheet_('Reports', REPORT_HEADERS, true).appendRow([
+    id, user.id, user.name, targetType, String(targetId || ''),
+    cleanText_(targetTitle, 160), cleanMessage_(reason, 500), 'open',
+    new Date().toISOString(), ''
+  ]);
+  logActivity_('report', user.id, user.name, 'بلاغ عن ' + targetType + ': ' + cleanText_(targetTitle, 80));
+  return id;
+}
+function isPublishDue_(app) {
+  if (!app.publishAt) return true;
+  const t = Date.parse(app.publishAt);
+  return isNaN(t) || t <= Date.now();
+}
+function defaultMasterConfig_() {
+  return {
+    home: { heroTitle: '', heroText: '', heroBanner: '', showSpotlight: true,
+      showEditor: true, showUpdates: true, showDownloads: true, showNewest: true, showSuggested: true },
+    sections: [], banners: [],
+    colors: { accent: '#047857', accent2: '#10b981', gold: '#d97706' },
+    logoUrl: '', iconUrl: '', language: 'ar',
+    texts: { searchPlaceholder: '', download: '', details: '' },
+    maintenance: { enabled: false, message: 'المتجر في صيانة مؤقتة، نرجع ليك قريباً.' },
+    communityModeration: false
+  };
+}
+function cleanUrl_(v) {
+  const u = String(v || '').trim().slice(0, 500);
+  return /^https:\/\//i.test(u) ? u : '';
+}
+function cleanColor_(v, fallback) {
+  return /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : fallback;
+}
+function sanitizeMasterConfig_(input) {
+  const d = defaultMasterConfig_();
+  let c = input;
+  if (typeof c === 'string') { try { c = JSON.parse(c || '{}'); } catch (e) { c = {}; } }
+  if (!c || typeof c !== 'object' || Array.isArray(c)) c = {};
+  const home = (c.home && typeof c.home === 'object') ? c.home : {};
+  ['showSpotlight','showEditor','showUpdates','showDownloads','showNewest','showSuggested']
+    .forEach(function (k) { d.home[k] = home[k] !== false; });
+  d.home.heroTitle = cleanText_(home.heroTitle, 120);
+  d.home.heroText = cleanText_(home.heroText, 300);
+  d.home.heroBanner = cleanUrl_(home.heroBanner);
+  d.sections = (Array.isArray(c.sections) ? c.sections : []).slice(0, 30).map(function (sec, i) {
+    sec = (sec && typeof sec === 'object') ? sec : {};
+    return { id: cleanText_(sec.id, 60) || ('sec-' + (i + 1)),
+      title: cleanText_(sec.title, 80), type: cleanText_(sec.type, 40),
+      category: cleanText_(sec.category, 80), visible: sec.visible !== false };
+  }).filter(function (sec) { return sec.title; });
+  d.banners = (Array.isArray(c.banners) ? c.banners : []).slice(0, 20).map(function (b, i) {
+    b = (b && typeof b === 'object') ? b : {};
+    return { id: cleanText_(b.id, 60) || ('banner-' + (i + 1)),
+      text: cleanText_(b.text, 200), link: cleanUrl_(b.link),
+      image: cleanUrl_(b.image), active: b.active !== false };
+  }).filter(function (b) { return b.text || b.image; });
+  const colors = (c.colors && typeof c.colors === 'object') ? c.colors : {};
+  d.colors.accent = cleanColor_(colors.accent, d.colors.accent);
+  d.colors.accent2 = cleanColor_(colors.accent2, d.colors.accent2);
+  d.colors.gold = cleanColor_(colors.gold, d.colors.gold);
+  d.logoUrl = cleanUrl_(c.logoUrl);
+  d.iconUrl = cleanUrl_(c.iconUrl);
+  d.language = ['ar', 'en'].indexOf(c.language) !== -1 ? c.language : 'ar';
+  const texts = (c.texts && typeof c.texts === 'object') ? c.texts : {};
+  d.texts.searchPlaceholder = cleanText_(texts.searchPlaceholder, 120);
+  d.texts.download = cleanText_(texts.download, 40);
+  d.texts.details = cleanText_(texts.details, 40);
+  const maint = (c.maintenance && typeof c.maintenance === 'object') ? c.maintenance : {};
+  d.maintenance.enabled = maint.enabled === true;
+  d.maintenance.message = cleanText_(maint.message, 300) || d.maintenance.message;
+  d.communityModeration = c.communityModeration === true;
+  return d;
+}
+function parseMasterConfig_(value) { return sanitizeMasterConfig_(value || '{}'); }
+function setSetting_(key, value) {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName('Settings');
+  if (!sheet) { sheet = ss.insertSheet('Settings'); sheet.appendRow(['key', 'value']); }
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === key) { sheet.getRange(i + 1, 2).setValue(value); return; }
+  }
+  sheet.appendRow([key, value]);
+}
+function latestRows_(sheet, headers, limit) {
+  if (!sheet) return [];
+  const rows = sheet.getDataRange().getValues();
+  const out = [];
+  for (let i = rows.length - 1; i >= 1 && out.length < limit; i--) {
+    if (!rows[i][0]) continue;
+    const obj = {};
+    headers.forEach(function (h, j) { obj[h] = cellText_(rows[i][j]); });
+    out.push(obj);
+  }
+  return out;
+}
+function publicPost_(row, commentCount, appNames) {
+  let appIds = [];
+  try { appIds = JSON.parse(String(row[7] || '[]')); } catch (e) { appIds = []; }
+  if (!Array.isArray(appIds)) appIds = [];
+  return {
+    id: String(row[0]), userId: String(row[1] || ''), name: String(row[2] || 'عضو'),
+    kind: String(row[3] || 'تجربة'), title: String(row[4] || ''),
+    body: String(row[5] || ''), appId: String(row[6] || ''),
+    appName: appNames[String(row[6] || '')] || '',
+    appIds: appIds.map(String).slice(0, 10),
+    apps: appIds.map(function (id) { return { id: String(id), name: appNames[String(id)] || '' }; })
+      .filter(function (a) { return a.name; }),
+    status: String(row[8] || 'approved'),
+    createdAt: cellText_(row[9]), commentsCount: commentCount || 0
+  };
+}
+function appNameMap_() {
+  const map = {};
+  try {
+    const rows = getAppsSheet_().getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) map[String(rows[i][0])] = String(rows[i][1] || '');
+  } catch (e) { /* أسماء الأعمال اختيارية */ }
+  return map;
+}
+function requireModerator_(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  if (user.role !== 'super_admin' && user.role !== 'admin' &&
+      !hasPermission_(user, 'manageUsers') && !hasPermission_(user, 'reviewApps')) {
+    throw new Error('هذه الصفحة للمشرفين فقط.');
+  }
+  return user;
+}
+
+/* ---------- مركز تحكم المدير ---------- */
+function masterData(params) {
+  requireSuperAdmin_(params.userId, params.sessionToken);
+  ensureHeaders_(getAppsSheet_(), APP_HEADERS);
+  const settings = readSettings_();
+  const rows = getAppsSheet_().getDataRange().getValues();
+  const apps = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][1]) continue;
+    const a = rowToApp_(rows[i]);
+    apps.push({ id: a.id, name: a.name, type: a.type, category: a.category,
+      published: a.published, featured: a.featured, publishAt: a.publishAt,
+      downloads: a.downloads, views: a.views, updatedAt: a.updatedAt });
+  }
+  const appNames = appNameMap_();
+  const postsSheet = getSheet_('Posts', POST_HEADERS, false);
+  const posts = [];
+  if (postsSheet) {
+    const prows = postsSheet.getDataRange().getValues();
+    for (let i = prows.length - 1; i >= 1 && posts.length < 100; i--) {
+      if (prows[i][0]) posts.push(publicPost_(prows[i], 0, appNames));
+    }
+  }
+  const reviews = [];
+  try {
+    const rrows = getReviewsSheet_().getDataRange().getValues();
+    for (let i = rrows.length - 1; i >= 1 && reviews.length < 50; i--) {
+      if (!rrows[i][0]) continue;
+      reviews.push({ id: String(rrows[i][0]), appId: String(rrows[i][1] || ''),
+        appName: appNames[String(rrows[i][1] || '')] || '',
+        name: String(rrows[i][3] || 'عضو'), rating: Number(rrows[i][5]) || 0,
+        comment: String(rrows[i][6] || ''), createdAt: cellText_(rrows[i][7]),
+        hidden: normalizeBool_(rrows[i][8]) });
+    }
+  } catch (e) { /* التعليقات اختيارية هنا */ }
+  return {
+    ok: true, settings: settings, apps: apps, posts: posts, reviews: reviews,
+    reports: latestRows_(getSheet_('Reports', REPORT_HEADERS, false), REPORT_HEADERS, 100),
+    activity: latestRows_(getSheet_('ActivityLog', ACTIVITY_HEADERS, false), ACTIVITY_HEADERS, 100),
+    changelog: latestRows_(getSheet_('ChangeLog', CHANGELOG_HEADERS, false), CHANGELOG_HEADERS, 100)
+  };
+}
+function masterSaveConfig(params) {
+  const user = requireSuperAdmin_(params.userId, params.sessionToken);
+  const config = sanitizeMasterConfig_(params.config);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    setSetting_('masterConfig', JSON.stringify(config));
+    const storeName = cleanText_(params.storeName, 80);
+    const tagline = cleanText_(params.tagline, 200);
+    if (storeName) setSetting_('storeName', storeName);
+    if (params.tagline !== undefined) setSetting_('tagline', tagline);
+    setSetting_('accent', config.colors.accent);
+  } finally { lock.releaseLock(); }
+  logChange_(user, 'حفظ إعدادات مركز التحكم',
+    'أقسام: ' + config.sections.length + '، بنرات: ' + config.banners.length +
+    '، صيانة: ' + (config.maintenance.enabled ? 'مفعّلة' : 'متوقفة') +
+    '، إشراف المجتمع: ' + (config.communityModeration ? 'مفعّل' : 'متوقف'));
+  return { ok: true, config: config, message: 'تم حفظ إعدادات المتجر. حدّث صفحة المتجر عشان تشوفها.' };
+}
+function masterScheduleApp(params) {
+  const user = requireSuperAdmin_(params.userId, params.sessionToken);
+  const id = String(params.appId || params.id || '').trim().slice(0, 100);
+  let publishAt = String(params.publishAt || '').trim().slice(0, 40);
+  if (publishAt && isNaN(Date.parse(publishAt))) throw new Error('تاريخ الجدولة غير صالح.');
+  if (publishAt) publishAt = new Date(publishAt).toISOString();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getAppsSheet_();
+    ensureHeaders_(sheet, APP_HEADERS);
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const app = rowToApp_(rows[i]);
+      if (app.id === id) {
+        sheet.getRange(i + 1, APP_HEADERS.indexOf('publishAt') + 1).setValue(publishAt);
+        logChange_(user, publishAt ? 'جدولة ظهور عمل' : 'إلغاء جدولة عمل',
+          app.name + (publishAt ? ' — يظهر من ' + publishAt : ''));
+        return { ok: true, id: app.id, publishAt: publishAt,
+          message: publishAt ? 'تمت جدولة «' + app.name + '» وما حيظهر قبل موعده.'
+            : 'أُلغيت جدولة «' + app.name + '».' };
+      }
+    }
+    throw new Error('لم يتم العثور على العمل.');
+  } finally { lock.releaseLock(); }
+}
+function masterExport(params) {
+  const user = requireSuperAdmin_(params.userId, params.sessionToken);
+  ensureHeaders_(getAppsSheet_(), APP_HEADERS);
+  const rows = getAppsSheet_().getDataRange().getValues();
+  const apps = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][1]) continue;
+    const obj = {};
+    APP_HEADERS.forEach(function (h, j) { obj[h] = cellText_(rows[i][j]); });
+    apps.push(obj);
+  }
+  logChange_(user, 'تصدير نسخة احتياطية', 'أعمال: ' + apps.length);
+  return { ok: true, backup: {
+    exportedAt: new Date().toISOString(), store: 'متجر التميز',
+    settings: readSettings_(), apps: apps,
+    note: 'نسخة الكتالوج والإعدادات فقط؛ لا تحتوي حسابات الأعضاء ولا كلمات المرور.'
+  } };
+}
+function hideTarget_(targetType, targetId) {
+  if (targetType === 'app') {
+    const sheet = getAppsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === targetId) {
+        sheet.getRange(i + 1, APP_HEADERS.indexOf('published') + 1).setValue(false);
+        return true;
+      }
+    }
+  } else if (targetType === 'comment') {
+    const sheet = getReviewsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === targetId) { sheet.getRange(i + 1, 9).setValue(true); return true; }
+    }
+  } else if (targetType === 'post') {
+    const sheet = getSheet_('Posts', POST_HEADERS, false);
+    if (sheet) {
+      const rows = sheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === targetId) {
+          sheet.getRange(i + 1, POST_HEADERS.indexOf('status') + 1).setValue('hidden');
+          return true;
+        }
+      }
+    }
+  } else if (targetType === 'postComment') {
+    const sheet = getSheet_('PostComments', POST_COMMENT_HEADERS, false);
+    if (sheet) {
+      const rows = sheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === targetId) {
+          sheet.getRange(i + 1, POST_COMMENT_HEADERS.indexOf('status') + 1).setValue('hidden');
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+function masterReportAction(params) {
+  const user = requireSuperAdmin_(params.userId, params.sessionToken);
+  const reportId = String(params.reportId || '').trim().slice(0, 100);
+  const action = String(params.reportAction || 'close').trim();
+  const sheet = getSheet_('Reports', REPORT_HEADERS, false);
+  if (!sheet) throw new Error('ما في بلاغات بعد.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) !== reportId) continue;
+      let message = 'أُغلق البلاغ.';
+      if (action === 'hide') {
+        const done = hideTarget_(String(rows[i][3] || ''), String(rows[i][4] || ''));
+        message = done ? 'أُخفي المحتوى المُبلَّغ عنه وأُغلق البلاغ.' : 'ما لقينا المحتوى، وأُغلق البلاغ.';
+      }
+      sheet.getRange(i + 1, REPORT_HEADERS.indexOf('status') + 1).setValue('closed');
+      sheet.getRange(i + 1, REPORT_HEADERS.indexOf('resolvedAt') + 1).setValue(new Date().toISOString());
+      logChange_(user, action === 'hide' ? 'إخفاء محتوى مُبلَّغ عنه' : 'إغلاق بلاغ',
+        String(rows[i][5] || rows[i][4] || ''));
+      return { ok: true, reportId: reportId, message: message };
+    }
+    throw new Error('البلاغ غير موجود.');
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- المجتمع الداخلي ---------- */
+function communityData(params) {
+  let viewer = null;
+  if (params.userId && params.sessionToken) {
+    try { viewer = requireUser_(params.userId, params.sessionToken); } catch (e) { viewer = null; }
+  }
+  const config = readSettings_().master;
+  const appNames = appNameMap_();
+  const commentCounts = {};
+  const csheet = getSheet_('PostComments', POST_COMMENT_HEADERS, false);
+  if (csheet) {
+    const crows = csheet.getDataRange().getValues();
+    for (let i = 1; i < crows.length; i++) {
+      if (String(crows[i][5] || 'approved') === 'approved') {
+        const pid = String(crows[i][1] || '');
+        commentCounts[pid] = (commentCounts[pid] || 0) + 1;
+      }
+    }
+  }
+  const posts = [];
+  const psheet = getSheet_('Posts', POST_HEADERS, false);
+  if (psheet) {
+    const prows = psheet.getDataRange().getValues();
+    for (let i = prows.length - 1; i >= 1 && posts.length < 100; i--) {
+      if (!prows[i][0]) continue;
+      const status = String(prows[i][8] || 'approved');
+      const mine = viewer && String(prows[i][1]) === viewer.id;
+      if (status !== 'approved' && !mine) continue;
+      posts.push(publicPost_(prows[i], commentCounts[String(prows[i][0])] || 0, appNames));
+    }
+  }
+  const members = [];
+  try {
+    const urows = getUsersSheet_().getDataRange().getValues();
+    for (let i = 1; i < urows.length; i++) {
+      if (!urows[i][0]) continue;
+      const m = userFromRow_(urows[i], i + 1);
+      members.push({ id: m.id, name: m.name || 'عضو', role: m.role,
+        roleLabel: m.roleLabel, badges: publicBadges_(urows[i][9]),
+        isDeveloper: m.role === 'developer' && m.devStatus === 'approved' });
+    }
+  } catch (e) { /* قائمة الأعضاء اختيارية */ }
+  const following = [];
+  if (viewer) {
+    const fsheet = getSheet_('Follows', FOLLOW_HEADERS, false);
+    if (fsheet) {
+      const frows = fsheet.getDataRange().getValues();
+      for (let i = 1; i < frows.length; i++) {
+        if (String(frows[i][1]) === viewer.id) following.push(String(frows[i][2]));
+      }
+    }
+  }
+  return { ok: true, posts: posts, members: members.slice(0, 200),
+    following: following, moderation: !!config.communityModeration,
+    apps: readPublishedApps_().map(function (a) { return { id: a.id, name: a.name, type: a.type }; }) };
+}
+function createPost(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  if (!hasPermission_(user, 'commentRate')) {
+    throw new Error('صلاحية النشر والتعليق غير مفعّلة لحسابك.');
+  }
+  const kind = POST_KINDS.indexOf(cleanText_(params.kind, 20)) !== -1
+    ? cleanText_(params.kind, 20) : 'تجربة';
+  const title = cleanText_(params.title, 140);
+  const body = cleanMessage_(params.body, 2000);
+  if (!title) throw new Error('اكتب عنوان المنشور.');
+  if (!body) throw new Error('اكتب نص المنشور.');
+  const published = {};
+  readPublishedApps_().forEach(function (a) { published[a.id] = a.name; });
+  let appIds = params.appIds;
+  if (typeof appIds === 'string') {
+    try { appIds = JSON.parse(appIds); } catch (e) { appIds = appIds.split(','); }
+  }
+  if (!Array.isArray(appIds)) appIds = [];
+  appIds = appIds.map(function (id) { return String(id || '').trim(); })
+    .filter(function (id, idx, arr) { return published[id] && arr.indexOf(id) === idx; })
+    .slice(0, 10);
+  const appId = published[String(params.appId || '').trim()]
+    ? String(params.appId).trim() : (appIds[0] || '');
+  if (kind === 'قائمة' && !appIds.length) {
+    throw new Error('اختر تطبيقاً واحداً على الأقل لقائمتك من أعمال المتجر.');
+  }
+  const moderation = !!readSettings_().master.communityModeration;
+  const status = moderation ? 'pending' : 'approved';
+  const now = new Date().toISOString();
+  const id = Utilities.getUuid();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getSheet_('Posts', POST_HEADERS, true).appendRow([
+      id, user.id, user.name, kind, title, body, appId,
+      JSON.stringify(appIds), status, now, now
+    ]);
+  } finally { lock.releaseLock(); }
+  logActivity_('post', user.id, user.name, 'منشور ' + kind + ': ' + title);
+  return { ok: true, id: id, status: status,
+    message: status === 'pending'
+      ? 'وصل منشورك وهو بانتظار مراجعة المشرف قبل الظهور.'
+      : 'تم نشر منشورك في المجتمع.' };
+}
+function listPostComments(params) {
+  const postId = String(params.postId || '').trim().slice(0, 100);
+  if (!postId) throw new Error('معرّف المنشور مفقود.');
+  const sheet = getSheet_('PostComments', POST_COMMENT_HEADERS, false);
+  const comments = [];
+  if (sheet) {
+    const badgeByUser = {};
+    try {
+      const urows = getUsersSheet_().getDataRange().getValues();
+      for (let u = 1; u < urows.length; u++) {
+        badgeByUser[String(urows[u][0])] = publicBadges_(urows[u][9]);
+      }
+    } catch (e) { /* الأوسمة اختيارية */ }
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][1]) !== postId) continue;
+      if (String(rows[i][5] || 'approved') !== 'approved') continue;
+      comments.push({ id: String(rows[i][0]), userId: String(rows[i][2] || ''),
+        name: String(rows[i][3] || 'عضو'),
+        badges: badgeByUser[String(rows[i][2])] || [],
+        body: String(rows[i][4] || ''), createdAt: cellText_(rows[i][6]) });
+    }
+  }
+  return { ok: true, comments: comments.slice(-100) };
+}
+function commentPost(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  if (!hasPermission_(user, 'commentRate')) {
+    throw new Error('صلاحية التعليق غير مفعّلة لحسابك.');
+  }
+  const postId = String(params.postId || '').trim().slice(0, 100);
+  const body = cleanMessage_(params.body, 1000);
+  if (!postId) throw new Error('معرّف المنشور مفقود.');
+  if (!body) throw new Error('اكتب تعليقك.');
+  const psheet = getSheet_('Posts', POST_HEADERS, false);
+  let found = false;
+  if (psheet) {
+    const prows = psheet.getDataRange().getValues();
+    for (let i = 1; i < prows.length; i++) {
+      if (String(prows[i][0]) === postId && String(prows[i][8] || 'approved') === 'approved') {
+        found = true; break;
+      }
+    }
+  }
+  if (!found) throw new Error('المنشور غير متاح.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getSheet_('PostComments', POST_COMMENT_HEADERS, true).appendRow([
+      Utilities.getUuid(), postId, user.id, user.name, body,
+      'approved', new Date().toISOString()
+    ]);
+  } finally { lock.releaseLock(); }
+  logActivity_('postComment', user.id, user.name, 'تعليق في المجتمع');
+  return listPostComments({ postId: postId });
+}
+function followUser(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const targetId = String(params.targetUserId || params.memberId || '').trim().slice(0, 100);
+  if (!targetId) throw new Error('اختر العضو أولاً.');
+  if (targetId === user.id) throw new Error('ما تقدر تتابع نفسك.');
+  const target = findUserById_(targetId);
+  if (!target) throw new Error('العضو غير موجود.');
+  const follow = !(params.follow === false || String(params.follow).toLowerCase() === 'false');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getSheet_('Follows', FOLLOW_HEADERS, true);
+    const rows = sheet.getDataRange().getValues();
+    let rowIndex = -1;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][1]) === user.id && String(rows[i][2]) === targetId) { rowIndex = i + 1; break; }
+    }
+    if (follow && rowIndex === -1) {
+      sheet.appendRow([Utilities.getUuid(), user.id, targetId, new Date().toISOString()]);
+    } else if (!follow && rowIndex !== -1) {
+      sheet.deleteRow(rowIndex);
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true, targetUserId: targetId, following: follow,
+    message: follow ? 'بقيت تتابع ' + target.name + '.' : 'ألغيت متابعة ' + target.name + '.' };
+}
+function reportContent(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const targetType = ['app', 'post', 'comment', 'postComment']
+    .indexOf(String(params.targetType || '')) !== -1 ? String(params.targetType) : '';
+  const targetId = String(params.targetId || '').trim().slice(0, 100);
+  const reason = cleanMessage_(params.reason, 500);
+  if (!targetType || !targetId) throw new Error('المحتوى المُبلَّغ عنه غير محدد.');
+  if (!reason) throw new Error('اكتب سبب البلاغ.');
+  const id = createReport_(user, targetType, targetId,
+    cleanText_(params.targetTitle, 160), reason);
+  return { ok: true, reportId: id, message: 'وصل بلاغك للمشرفين. شكراً لتنبيهك.' };
+}
+function moderatePost(params) {
+  const user = requireModerator_(params);
+  const postId = String(params.postId || '').trim().slice(0, 100);
+  const status = ['approved', 'pending', 'hidden']
+    .indexOf(String(params.status || '')) !== -1 ? String(params.status) : '';
+  if (!postId || !status) throw new Error('حدد المنشور والإجراء.');
+  const sheet = getSheet_('Posts', POST_HEADERS, false);
+  if (!sheet) throw new Error('ما في منشورات بعد.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === postId) {
+        sheet.getRange(i + 1, POST_HEADERS.indexOf('status') + 1).setValue(status);
+        sheet.getRange(i + 1, POST_HEADERS.indexOf('updatedAt') + 1).setValue(new Date().toISOString());
+        logChange_(user, 'إشراف منشور: ' + status, String(rows[i][4] || postId));
+        return { ok: true, postId: postId, status: status,
+          message: status === 'approved' ? 'تمت الموافقة على المنشور ونشره.'
+            : status === 'hidden' ? 'أُخفي المنشور.' : 'أُعيد المنشور للمراجعة.' };
+      }
+    }
+    throw new Error('المنشور غير موجود.');
+  } finally { lock.releaseLock(); }
+}
+function moderateComment(params) {
+  const user = requireModerator_(params);
+  const commentId = String(params.commentId || '').trim().slice(0, 100);
+  const hide = !(params.hide === false || String(params.hide).toLowerCase() === 'false');
+  if (!commentId) throw new Error('حدد التعليق.');
+  const done = hide
+    ? (hideTarget_('comment', commentId) || hideTarget_('postComment', commentId))
+    : false;
+  if (!hide) {
+    let shown = false;
+    const rsheet = getReviewsSheet_();
+    const rrows = rsheet.getDataRange().getValues();
+    for (let i = 1; i < rrows.length; i++) {
+      if (String(rrows[i][0]) === commentId) { rsheet.getRange(i + 1, 9).setValue(false); shown = true; }
+    }
+    if (!shown) {
+      const csheet = getSheet_('PostComments', POST_COMMENT_HEADERS, false);
+      if (csheet) {
+        const crows = csheet.getDataRange().getValues();
+        for (let i = 1; i < crows.length; i++) {
+          if (String(crows[i][0]) === commentId) {
+            csheet.getRange(i + 1, POST_COMMENT_HEADERS.indexOf('status') + 1).setValue('approved');
+            shown = true;
+          }
+        }
+      }
+    }
+    if (!shown) throw new Error('التعليق غير موجود.');
+  } else if (!done) {
+    throw new Error('التعليق غير موجود.');
+  }
+  logChange_(user, hide ? 'إخفاء تعليق' : 'إظهار تعليق', commentId);
+  return { ok: true, commentId: commentId, hidden: hide,
+    message: hide ? 'أُخفي التعليق.' : 'أُظهر التعليق من جديد.' };
+}
+
 function jsonOutput_(payload) {
   return ContentService.createTextOutput(JSON.stringify(payload))
     .setMimeType(ContentService.MimeType.JSON);
