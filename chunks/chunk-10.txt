@@ -1,0 +1,150 @@
+    try {
+      if (rowIndex > 0) sheet.getRange(rowIndex, 1, 1, APP_HEADERS.length).setValues([row]);
+      else sheet.appendRow(row);
+    } finally { lock.releaseLock(); }
+    try {
+      MailApp.sendEmail(ADMIN_EMAIL, (isAi ? 'أداة ذكاء اصطناعي جديدة (' + aiCategory + ')' : isWallpaper ? 'خلفية جديدة' : isTheme ? 'ثيم جديد' : isBook ? 'كتاب جديد' : 'تطبيق جديد') + ' بانتظار المراجعة في متجر التميز',
+        'المستخدم ' + user.name + ' (' + user.email + ') رفع/عدّل «' + name + '» إصدار ' + version +
+        '. العمل غير منشور، راجعه وانشره من لوحة التحكم إن وافقت.' +
+        (apkCheckInfo
+          ? '\n\nفحص ' + (isBook ? 'PDF' : 'APK') + ': نجح الفحص البنيوي. الحجم ' + apkCheckInfo.sizeBytes +
+            ' بايت، SHA-256 مختصر ' + apkCheckInfo.sha256Short +
+            '، تاريخ الفحص ' + apkCheckInfo.checkedAt + '.'
+          : ''));
+    } catch (err) { /* إشعار الأدمن اختياري */ }
+    return jsonOutput_({ ok: true, id: row[0],
+      published: row[APP_HEADERS.indexOf('published')],
+      apkCheck: apkCheckInfo,
+      message: row[APP_HEADERS.indexOf('published')]
+        ? 'تم حفظ تعديلك وبقي العمل منشوراً كما هو.'
+        : apkCheckInfo
+          ? 'نجح فحص الملف، ووصلت ' + (isAi ? 'أداة الذكاء الاصطناعي حقتك' : isWallpaper ? 'خلفيتك' : isTheme ? 'ثيمك' : isBook ? 'كتابك' : 'تطبيقك') + ' وبانتظار مراجعة صاحب المتجر قبل النشر.'
+          : 'وصل عملك وبانتظار مراجعة صاحب المتجر قبل النشر.' });
+  } catch (err) {
+    return jsonOutput_({ error: err && err.message ? err.message : 'تعذّر رفع العمل.' });
+  }
+}
+/* ================================================================
+ * مركز تحكم المدير MASTER CONTROL + المجتمع الداخلي APP COMMUNITY
+ * الإعدادات في Settings/masterConfig، والسجلات والبلاغات والمنشورات
+ * في أوراق مستقلة. لا بريد عضو يخرج للعامة أبداً.
+ * ================================================================ */
+const ACTIVITY_HEADERS = ['id', 'type', 'userId', 'name', 'detail', 'createdAt'];
+const CHANGELOG_HEADERS = ['id', 'userId', 'name', 'action', 'detail', 'createdAt'];
+const REPORT_HEADERS = ['id', 'reporterId', 'reporterName', 'targetType', 'targetId', 'targetTitle', 'reason', 'status', 'createdAt', 'resolvedAt'];
+const POST_HEADERS = ['id', 'userId', 'name', 'kind', 'title', 'body', 'appId', 'appIds', 'status', 'createdAt', 'updatedAt'];
+const POST_COMMENT_HEADERS = ['id', 'postId', 'userId', 'name', 'body', 'status', 'createdAt'];
+const FOLLOW_HEADERS = ['id', 'followerId', 'followedId', 'createdAt'];
+const POST_KINDS = ['جديد', 'تجربة', 'سؤال', 'قائمة'];
+
+function getSheet_(name, headers, create) {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    if (!create) return null;
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
+  }
+  ensureHeaders_(sheet, headers);
+  return sheet;
+}
+function cellText_(v) { return v instanceof Date ? v.toISOString() : String(v == null ? '' : v); }
+function logActivity_(type, userId, name, detail) {
+  try {
+    getSheet_('ActivityLog', ACTIVITY_HEADERS, true).appendRow([
+      Utilities.getUuid(), cleanText_(type, 40), String(userId || ''),
+      cleanText_(name, 80), cleanText_(detail, 300), new Date().toISOString()
+    ]);
+  } catch (e) { /* السجل لا يعطّل العملية الأصلية */ }
+}
+function logChange_(user, action, detail) {
+  try {
+    getSheet_('ChangeLog', CHANGELOG_HEADERS, true).appendRow([
+      Utilities.getUuid(), user ? user.id : '', user ? user.name : '',
+      cleanText_(action, 80), cleanText_(detail, 500), new Date().toISOString()
+    ]);
+  } catch (e) { /* السجل لا يعطّل العملية الأصلية */ }
+}
+function createReport_(user, targetType, targetId, targetTitle, reason) {
+  const id = Utilities.getUuid();
+  getSheet_('Reports', REPORT_HEADERS, true).appendRow([
+    id, user.id, user.name, targetType, String(targetId || ''),
+    cleanText_(targetTitle, 160), cleanMessage_(reason, 500), 'open',
+    new Date().toISOString(), ''
+  ]);
+  logActivity_('report', user.id, user.name, 'بلاغ عن ' + targetType + ': ' + cleanText_(targetTitle, 80));
+  return id;
+}
+function isPublishDue_(app) {
+  if (!app.publishAt) return true;
+  const t = Date.parse(app.publishAt);
+  return isNaN(t) || t <= Date.now();
+}
+function defaultMasterConfig_() {
+  return {
+    home: { heroTitle: '', heroText: '', heroBanner: '', showSpotlight: true,
+      showEditor: true, showUpdates: true, showDownloads: true, showNewest: true, showSuggested: true },
+    sections: [], banners: [],
+    colors: { accent: '#047857', accent2: '#10b981', gold: '#d97706' },
+    logoUrl: '', iconUrl: '', language: 'ar',
+    texts: { searchPlaceholder: '', download: '', details: '' },
+    maintenance: { enabled: false, message: 'المتجر في صيانة مؤقتة، نرجع ليك قريباً.' },
+    communityModeration: false
+  };
+}
+function cleanUrl_(v) {
+  const u = String(v || '').trim().slice(0, 500);
+  return /^https:\/\//i.test(u) ? u : '';
+}
+function cleanColor_(v, fallback) {
+  return /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : fallback;
+}
+function sanitizeMasterConfig_(input) {
+  const d = defaultMasterConfig_();
+  let c = input;
+  if (typeof c === 'string') { try { c = JSON.parse(c || '{}'); } catch (e) { c = {}; } }
+  if (!c || typeof c !== 'object' || Array.isArray(c)) c = {};
+  const home = (c.home && typeof c.home === 'object') ? c.home : {};
+  ['showSpotlight','showEditor','showUpdates','showDownloads','showNewest','showSuggested']
+    .forEach(function (k) { d.home[k] = home[k] !== false; });
+  d.home.heroTitle = cleanText_(home.heroTitle, 120);
+  d.home.heroText = cleanText_(home.heroText, 300);
+  d.home.heroBanner = cleanUrl_(home.heroBanner);
+  d.sections = (Array.isArray(c.sections) ? c.sections : []).slice(0, 30).map(function (sec, i) {
+    sec = (sec && typeof sec === 'object') ? sec : {};
+    return { id: cleanText_(sec.id, 60) || ('sec-' + (i + 1)),
+      title: cleanText_(sec.title, 80), type: cleanText_(sec.type, 40),
+      category: cleanText_(sec.category, 80), visible: sec.visible !== false };
+  }).filter(function (sec) { return sec.title; });
+  d.banners = (Array.isArray(c.banners) ? c.banners : []).slice(0, 20).map(function (b, i) {
+    b = (b && typeof b === 'object') ? b : {};
+    return { id: cleanText_(b.id, 60) || ('banner-' + (i + 1)),
+      text: cleanText_(b.text, 200), link: cleanUrl_(b.link),
+      image: cleanUrl_(b.image), active: b.active !== false };
+  }).filter(function (b) { return b.text || b.image; });
+  const colors = (c.colors && typeof c.colors === 'object') ? c.colors : {};
+  d.colors.accent = cleanColor_(colors.accent, d.colors.accent);
+  d.colors.accent2 = cleanColor_(colors.accent2, d.colors.accent2);
+  d.colors.gold = cleanColor_(colors.gold, d.colors.gold);
+  d.logoUrl = cleanUrl_(c.logoUrl);
+  d.iconUrl = cleanUrl_(c.iconUrl);
+  d.language = ['ar', 'en'].indexOf(c.language) !== -1 ? c.language : 'ar';
+  const texts = (c.texts && typeof c.texts === 'object') ? c.texts : {};
+  d.texts.searchPlaceholder = cleanText_(texts.searchPlaceholder, 120);
+  d.texts.download = cleanText_(texts.download, 40);
+  d.texts.details = cleanText_(texts.details, 40);
+  const maint = (c.maintenance && typeof c.maintenance === 'object') ? c.maintenance : {};
+  d.maintenance.enabled = maint.enabled === true;
+  d.maintenance.message = cleanText_(maint.message, 300) || d.maintenance.message;
+  d.communityModeration = c.communityModeration === true;
+  return d;
+}
+function parseMasterConfig_(value) { return sanitizeMasterConfig_(value || '{}'); }
+function setSetting_(key, value) {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName('Settings');
+  if (!sheet) { sheet = ss.insertSheet('Settings'); sheet.appendRow(['key', 'value']); }
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === key) { sheet.getRange(i + 1, 2).setValue(value); return; }
+  }

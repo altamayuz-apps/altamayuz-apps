@@ -1,0 +1,29 @@
+    const rrows = rsheet.getDataRange().getValues();
+    for (let i = 1; i < rrows.length; i++) {
+      if (String(rrows[i][0]) === commentId) { rsheet.getRange(i + 1, 9).setValue(false); shown = true; }
+    }
+    if (!shown) {
+      const csheet = getSheet_('PostComments', POST_COMMENT_HEADERS, false);
+      if (csheet) {
+        const crows = csheet.getDataRange().getValues();
+        for (let i = 1; i < crows.length; i++) {
+          if (String(crows[i][0]) === commentId) {
+            csheet.getRange(i + 1, POST_COMMENT_HEADERS.indexOf('status') + 1).setValue('approved');
+            shown = true;
+          }
+        }
+      }
+    }
+    if (!shown) throw new Error('التعليق غير موجود.');
+  } else if (!done) {
+    throw new Error('التعليق غير موجود.');
+  }
+  logChange_(user, hide ? 'إخفاء تعليق' : 'إظهار تعليق', commentId);
+  return { ok: true, commentId: commentId, hidden: hide,
+    message: hide ? 'أُخفي التعليق.' : 'أُظهر التعليق من جديد.' };
+}
+
+function jsonOutput_(payload) {
+  return ContentService.createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}

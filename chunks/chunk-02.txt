@@ -1,0 +1,150 @@
+    return Array.isArray(parsed) ? parsed.map(String).filter(function (u) {
+      return /^https:\/\//i.test(u);
+    }).slice(0, 8) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function normalizeBool_(v) {
+  return v === true || v === 1 || String(v).trim().toUpperCase() === 'TRUE';
+}
+
+/* ---------------- حسابات الزوار ---------------- */
+const USER_HEADERS = ['id', 'name', 'email', 'passwordHash', 'createdAt', 'role', 'devStatus', 'devReason', 'devAppliedAt', 'badges', 'permissions'];
+
+/* ---------------- الأدوار والصلاحيات ----------------
+ * الأدوار: super_admin (بريد الأدمن حصراً، لا يُمنح ولا يُغيَّر)، admin،
+ * editor، reviewer، developer، user (member القديم = user).
+ * عمود permissions في Users يحمل JSON بالصلاحيات المخصصة فقط؛ الصلاحية
+ * الفعلية = افتراضيات الدور مدموجة مع المخصصة، والمخصصة تتجاوز الافتراضية
+ * مفتاحاً بمفتاح (true تمنح وfalse تسحب). السوبر أدمن كل صلاحياته true دائماً.
+ */
+const PERMISSION_KEYS = ['manageApps', 'manageUsers', 'editApps', 'reviewApps', 'uploadOwn', 'commentRate'];
+const PERMISSION_LABELS = {
+  manageApps: 'إدارة التطبيقات',
+  manageUsers: 'إدارة الأعضاء',
+  editApps: 'تعديل أي تطبيق',
+  reviewApps: 'مراجعة ونشر التطبيقات',
+  uploadOwn: 'رفع أعماله الخاصة',
+  commentRate: 'التعليق والتقييم'
+};
+const ROLES = {
+  super_admin: { label: 'سوبر أدمن (صاحب المتجر)', defaults: { manageApps: true, manageUsers: true, editApps: true, reviewApps: true, uploadOwn: true, commentRate: true } },
+  admin: { label: 'أدمن', defaults: { manageApps: true, manageUsers: true, editApps: true, reviewApps: true, uploadOwn: true, commentRate: true } },
+  editor: { label: 'محرر', defaults: { manageApps: false, manageUsers: false, editApps: true, reviewApps: false, uploadOwn: false, commentRate: true } },
+  reviewer: { label: 'مراجع', defaults: { manageApps: false, manageUsers: false, editApps: false, reviewApps: true, uploadOwn: false, commentRate: true } },
+  developer: { label: 'مطور', defaults: { manageApps: false, manageUsers: false, editApps: false, reviewApps: false, uploadOwn: true, commentRate: true } },
+  user: { label: 'عضو', defaults: { manageApps: false, manageUsers: false, editApps: false, reviewApps: false, uploadOwn: false, commentRate: true } }
+};
+function normalizeRole_(storedRole, email) {
+  if (String(email || '').toLowerCase() === ADMIN_EMAIL) return 'super_admin';
+  const role = String(storedRole || '').trim();
+  if (role === 'member' || !ROLES[role] || role === 'super_admin') return 'user';
+  return role;
+}
+function parseCustomPermissions_(value) {
+  let obj = value;
+  if (typeof obj === 'string') {
+    try { obj = JSON.parse(obj || '{}'); } catch (e) { obj = {}; }
+  }
+  const custom = {};
+  if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+    PERMISSION_KEYS.forEach(function (key) {
+      if (typeof obj[key] === 'boolean') custom[key] = obj[key];
+    });
+  }
+  return custom;
+}
+function effectivePermissions_(role, customValue) {
+  const defaults = (ROLES[role] || ROLES.user).defaults;
+  const custom = parseCustomPermissions_(customValue);
+  const effective = {};
+  PERMISSION_KEYS.forEach(function (key) {
+    effective[key] = role === 'super_admin' ? true
+      : (typeof custom[key] === 'boolean' ? custom[key] : !!defaults[key]);
+  });
+  return effective;
+}
+function hasPermission_(user, key) {
+  return !!(user && user.permissions && user.permissions[key] === true);
+}
+function roleCatalog_() {
+  return Object.keys(ROLES).map(function (id) {
+    return { id: id, label: ROLES[id].label, defaults: ROLES[id].defaults };
+  });
+}
+function permissionCatalog_() {
+  return PERMISSION_KEYS.map(function (key) {
+    return { id: key, label: PERMISSION_LABELS[key] };
+  });
+}
+/* أوسمة الأعضاء المعرفة مسبقاً: أيقونة ولون صغيران يظهران جنب الاسم. */
+const BADGES = {
+  verified_dev: { id: 'verified_dev', name: 'مطور موثّق', icon: '🛠️', color: '#047857' },
+  vip: { id: 'vip', name: 'عضو مميز', icon: '👑', color: '#b45309' },
+  contributor: { id: 'contributor', name: 'مساهم نشط', icon: '🌟', color: '#7c3aed' },
+  critic: { id: 'critic', name: 'ناقد موثوق', icon: '🎯', color: '#0369a1' },
+  friend: { id: 'friend', name: 'صديق المتجر', icon: '🤝', color: '#be185d' },
+  star: { id: 'star', name: 'نجم التقييمات', icon: '⭐', color: '#d97706' }
+};
+function parseBadgeIds_(value) {
+  let list = [];
+  try { list = Array.isArray(value) ? value : JSON.parse(String(value || '[]')); } catch (e) { list = []; }
+  if (!Array.isArray(list)) list = [];
+  const seen = {};
+  return list.map(function (id) { return String(id || '').trim(); })
+    .filter(function (id) { if (!BADGES[id] || seen[id]) return false; seen[id] = true; return true; })
+    .slice(0, 6);
+}
+function publicBadges_(value) {
+  return parseBadgeIds_(value).map(function (id) {
+    const b = BADGES[id];
+    return { id: b.id, name: b.name, icon: b.icon, color: b.color };
+  });
+}
+function badgeCatalog_() {
+  return Object.keys(BADGES).map(function (id) {
+    const b = BADGES[id];
+    return { id: b.id, name: b.name, icon: b.icon, color: b.color };
+  });
+}
+function getUsersSheet_() {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName('Users');
+  if (!sheet) {
+    sheet = ss.insertSheet('Users');
+    sheet.appendRow(USER_HEADERS);
+  }
+  ensureHeaders_(sheet, USER_HEADERS);
+  return sheet;
+}
+function ensureHeaders_(sheet, headers) {
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const current = sheet.getRange(1, 1, 1, Math.max(lastCol, headers.length)).getValues()[0];
+  headers.forEach(function (h, i) {
+    if (String(current[i] || '') !== h) sheet.getRange(1, i + 1).setValue(h);
+  });
+}
+function hashPassword_(email, passwordHash) {
+  const raw = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(email).toLowerCase() + ':' + String(passwordHash),
+    Utilities.Charset.UTF_8);
+  return raw.map(function (b) {
+    const v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+}
+function publicUser_(row) {
+  const role = normalizeRole_(row[5], row[2]);
+  const user = {
+    id: String(row[0]), name: String(row[1]), email: String(row[2]),
+    role: role,
+    roleLabel: ROLES[role].label,
+    permissions: effectivePermissions_(role, row[10]),
+    devStatus: String(row[6] || 'none'),
+    badges: publicBadges_(row[9])
+  };
+  user.sessionToken = makeSessionToken_(user.id);
+  return user;

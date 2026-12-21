@@ -1,0 +1,150 @@
+/**
+ * متجر التميز — واجهة المتجر العامة (مشروع للقراءة فقط)
+ * انشر هذا المشروع: Execute as: Me / Who has access: Anyone
+ *
+ * خطوة الإعداد الوحيدة: الصق معرّف جدول الكتالوج مكان النص التالي.
+ * تجد المعرّف في لوحة التحكم بعد تشغيل الإعداد.
+ */
+const CATALOG_SHEET_ID = '12J69bF9gN5DfxRp1re4-OsdEpnjmtB0oJM6Cc56-A9c';
+const ADMIN_EMAIL = 'md.ebram673@gmail.com';
+const DEV_FOLDER_NAME = 'متجر التميز - ملفات التطبيقات';
+const MAX_APK_BYTES = 25 * 1024 * 1024;
+const MAX_PDF_BYTES = 25 * 1024 * 1024;
+const MAX_ICON_BYTES = 2 * 1024 * 1024;
+const MAX_WALLPAPER_BYTES = 10 * 1024 * 1024;
+const MAX_THEME_BYTES = 25 * 1024 * 1024;
+const AI_CATEGORIES = ['توليد الصور','إنشاء الفيديو','البرمجة','تحويل النص إلى صوت','الترجمة','إنشاء التطبيقات','المحادثة الذكية'];
+
+const APP_HEADERS = [
+  'id', 'name', 'type', 'category', 'description', 'version', 'size',
+  'price', 'platform', 'downloadUrl', 'driveFileId', 'iconUrl',
+  'iconFileId', 'screenshots', 'published', 'featured', 'downloads',
+  'createdAt', 'updatedAt', 'ownerEmail', 'apkCheck', 'views',
+  'minAndroid', 'architectures', 'requirements', 'publishAt'
+];
+
+const SETTING_KEYS = ['storeName', 'tagline', 'accent', 'whatsapp', 'email', 'publicStoreUrl', 'masterConfig'];
+
+const DEFAULT_SETTINGS = {
+  storeName: 'متجر التميز',
+  tagline: 'تطبيقات وألعاب تعليمية وعملية، جاهزة للتحميل',
+  accent: '#1d4ed8',
+  whatsapp: '',
+  email: '',
+  publicStoreUrl: ''
+};
+
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  if (params.action === 'approveDev' || params.action === 'rejectDev') {
+    return handleDevDecision_(params);
+  }
+  if (params.format === 'jsonp') {
+    let payload;
+    try {
+      payload = params.action === 'download' ? recordDownload(params.id)
+        : params.action === 'recordView' ? recordView(params)
+        : params.action === 'register' ? registerUser(params)
+        : params.action === 'login' ? loginUser(params)
+        : params.action === 'reviews' ? listReviews(params.appId)
+        : params.action === 'review' ? addReview(params)
+        : params.action === 'applyDev' ? applyDev(params)
+        : params.action === 'devApps' ? devApps(params)
+        : params.action === 'devStats' ? devStats(params)
+        : params.action === 'devNotify' ? devNotify(params)
+        : params.action === 'listNotifications' ? listNotifications(params)
+        : params.action === 'reportApp' ? reportApp(params)
+        : params.action === 'reviewApp' ? reviewApp(params)
+        : params.action === 'sendToAdmin' ? sendToAdmin(params)
+        : params.action === 'listMembers' ? listMembers(params)
+        : params.action === 'sendToMember' ? sendToMember(params)
+        : params.action === 'updateProfile' ? updateProfile(params)
+        : params.action === 'changePassword' ? changePassword(params)
+        : params.action === 'setBadges' ? setBadges(params)
+        : params.action === 'setRole' ? setRole(params)
+        : params.action === 'setPermissions' ? setPermissions(params)
+        : params.action === 'masterData' ? masterData(params)
+        : params.action === 'masterSaveConfig' ? masterSaveConfig(params)
+        : params.action === 'masterScheduleApp' ? masterScheduleApp(params)
+        : params.action === 'masterExport' ? masterExport(params)
+        : params.action === 'masterReportAction' ? masterReportAction(params)
+        : params.action === 'communityData' ? communityData(params)
+        : params.action === 'createPost' ? createPost(params)
+        : params.action === 'commentPost' ? commentPost(params)
+        : params.action === 'listPostComments' ? listPostComments(params)
+        : params.action === 'followUser' ? followUser(params)
+        : params.action === 'reportContent' ? reportContent(params)
+        : params.action === 'moderatePost' ? moderatePost(params)
+        : params.action === 'moderateComment' ? moderateComment(params)
+        : getStoreData();
+    } catch (err) {
+      payload = { error: err && err.message ? err.message : 'حدث خطأ.' };
+    }
+    const callback = /^[A-Za-z_$][0-9A-Za-z_$]*$/.test(params.callback || '')
+      ? params.callback : 'callback';
+    return ContentService
+      .createTextOutput(callback + '(' + JSON.stringify(payload) + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  let title = DEFAULT_SETTINGS.storeName;
+  try {
+    if (isConfigured_()) title = readSettings_().storeName || title;
+  } catch (e) { /* اعرض العنوان الافتراضي */ }
+  return HtmlService.createHtmlOutputFromFile('Store')
+    .setTitle(title)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** بيانات المتجر للزوار: الإعدادات + التطبيقات المنشورة فقط. */
+function getStoreData() {
+  if (!isConfigured_()) {
+    return {
+      setupRequired: true,
+      message: 'المتجر قيد الإعداد. على صاحب المتجر لصق معرّف جدول الكتالوج (CATALOG_SHEET_ID) في مشروع واجهة المتجر، ثم إعادة النشر.',
+      settings: DEFAULT_SETTINGS,
+      apps: []
+    };
+  }
+  try {
+    const settings = readSettings_();
+    const apps = readPublishedApps_();
+    return { setupRequired: false, settings: settings, apps: apps };
+  } catch (e) {
+    return {
+      setupRequired: true,
+      message: 'تعذّرت قراءة كتالوج المتجر. تأكد من معرّف الجدول ومن أن حساب النشر يملك صلاحية الوصول إليه.',
+      settings: DEFAULT_SETTINGS,
+      apps: []
+    };
+  }
+}
+
+/**
+ * الدالة الوحيدة التي تكتب في هذا المشروع العام:
+ * تتحقق أن التطبيق منشور، تزيد عدّاد التحميلات بواحد، وترجع رابط التحميل.
+ */
+function recordDownload(id) {
+  if (!isConfigured_()) throw new Error('المتجر قيد الإعداد.');
+  id = String(id || '').trim().slice(0, 100);
+  if (!id) throw new Error('معرّف التطبيق مفقود.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getAppsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const downloadsCol = APP_HEADERS.indexOf('downloads') + 1;
+    for (let i = 1; i < rows.length; i++) {
+      const app = rowToApp_(rows[i]);
+      if (app.id === id) {
+        if (!app.published || !isPublishDue_(app)) throw new Error('هذا التطبيق غير متاح حالياً.');
+        if (!app.downloadUrl) throw new Error('رابط التحميل غير جاهز بعد.');
+        const next = (Number(app.downloads) || 0) + 1;
+        sheet.getRange(i + 1, downloadsCol).setValue(next);
+        logActivity_('download', '', 'زائر', app.name);
+        return { ok: true, downloadUrl: app.downloadUrl, downloads: next };
+      }
+    }
+    throw new Error('لم يتم العثور على التطبيق.');
+  } finally {
+    lock.releaseLock();

@@ -1,0 +1,150 @@
+  sheet.appendRow([key, value]);
+}
+function latestRows_(sheet, headers, limit) {
+  if (!sheet) return [];
+  const rows = sheet.getDataRange().getValues();
+  const out = [];
+  for (let i = rows.length - 1; i >= 1 && out.length < limit; i--) {
+    if (!rows[i][0]) continue;
+    const obj = {};
+    headers.forEach(function (h, j) { obj[h] = cellText_(rows[i][j]); });
+    out.push(obj);
+  }
+  return out;
+}
+function publicPost_(row, commentCount, appNames) {
+  let appIds = [];
+  try { appIds = JSON.parse(String(row[7] || '[]')); } catch (e) { appIds = []; }
+  if (!Array.isArray(appIds)) appIds = [];
+  return {
+    id: String(row[0]), userId: String(row[1] || ''), name: String(row[2] || 'عضو'),
+    kind: String(row[3] || 'تجربة'), title: String(row[4] || ''),
+    body: String(row[5] || ''), appId: String(row[6] || ''),
+    appName: appNames[String(row[6] || '')] || '',
+    appIds: appIds.map(String).slice(0, 10),
+    apps: appIds.map(function (id) { return { id: String(id), name: appNames[String(id)] || '' }; })
+      .filter(function (a) { return a.name; }),
+    status: String(row[8] || 'approved'),
+    createdAt: cellText_(row[9]), commentsCount: commentCount || 0
+  };
+}
+function appNameMap_() {
+  const map = {};
+  try {
+    const rows = getAppsSheet_().getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) map[String(rows[i][0])] = String(rows[i][1] || '');
+  } catch (e) { /* أسماء الأعمال اختيارية */ }
+  return map;
+}
+function requireModerator_(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  if (user.role !== 'super_admin' && user.role !== 'admin' &&
+      !hasPermission_(user, 'manageUsers') && !hasPermission_(user, 'reviewApps')) {
+    throw new Error('هذه الصفحة للمشرفين فقط.');
+  }
+  return user;
+}
+
+/* ---------- مركز تحكم المدير ---------- */
+function masterData(params) {
+  requireSuperAdmin_(params.userId, params.sessionToken);
+  ensureHeaders_(getAppsSheet_(), APP_HEADERS);
+  const settings = readSettings_();
+  const rows = getAppsSheet_().getDataRange().getValues();
+  const apps = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][1]) continue;
+    const a = rowToApp_(rows[i]);
+    apps.push({ id: a.id, name: a.name, type: a.type, category: a.category,
+      published: a.published, featured: a.featured, publishAt: a.publishAt,
+      downloads: a.downloads, views: a.views, updatedAt: a.updatedAt });
+  }
+  const appNames = appNameMap_();
+  const postsSheet = getSheet_('Posts', POST_HEADERS, false);
+  const posts = [];
+  if (postsSheet) {
+    const prows = postsSheet.getDataRange().getValues();
+    for (let i = prows.length - 1; i >= 1 && posts.length < 100; i--) {
+      if (prows[i][0]) posts.push(publicPost_(prows[i], 0, appNames));
+    }
+  }
+  const reviews = [];
+  try {
+    const rrows = getReviewsSheet_().getDataRange().getValues();
+    for (let i = rrows.length - 1; i >= 1 && reviews.length < 50; i--) {
+      if (!rrows[i][0]) continue;
+      reviews.push({ id: String(rrows[i][0]), appId: String(rrows[i][1] || ''),
+        appName: appNames[String(rrows[i][1] || '')] || '',
+        name: String(rrows[i][3] || 'عضو'), rating: Number(rrows[i][5]) || 0,
+        comment: String(rrows[i][6] || ''), createdAt: cellText_(rrows[i][7]),
+        hidden: normalizeBool_(rrows[i][8]) });
+    }
+  } catch (e) { /* التعليقات اختيارية هنا */ }
+  return {
+    ok: true, settings: settings, apps: apps, posts: posts, reviews: reviews,
+    reports: latestRows_(getSheet_('Reports', REPORT_HEADERS, false), REPORT_HEADERS, 100),
+    activity: latestRows_(getSheet_('ActivityLog', ACTIVITY_HEADERS, false), ACTIVITY_HEADERS, 100),
+    changelog: latestRows_(getSheet_('ChangeLog', CHANGELOG_HEADERS, false), CHANGELOG_HEADERS, 100)
+  };
+}
+function masterSaveConfig(params) {
+  const user = requireSuperAdmin_(params.userId, params.sessionToken);
+  const config = sanitizeMasterConfig_(params.config);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    setSetting_('masterConfig', JSON.stringify(config));
+    const storeName = cleanText_(params.storeName, 80);
+    const tagline = cleanText_(params.tagline, 200);
+    if (storeName) setSetting_('storeName', storeName);
+    if (params.tagline !== undefined) setSetting_('tagline', tagline);
+    setSetting_('accent', config.colors.accent);
+  } finally { lock.releaseLock(); }
+  logChange_(user, 'حفظ إعدادات مركز التحكم',
+    'أقسام: ' + config.sections.length + '، بنرات: ' + config.banners.length +
+    '، صيانة: ' + (config.maintenance.enabled ? 'مفعّلة' : 'متوقفة') +
+    '، إشراف المجتمع: ' + (config.communityModeration ? 'مفعّل' : 'متوقف'));
+  return { ok: true, config: config, message: 'تم حفظ إعدادات المتجر. حدّث صفحة المتجر عشان تشوفها.' };
+}
+function masterScheduleApp(params) {
+  const user = requireSuperAdmin_(params.userId, params.sessionToken);
+  const id = String(params.appId || params.id || '').trim().slice(0, 100);
+  let publishAt = String(params.publishAt || '').trim().slice(0, 40);
+  if (publishAt && isNaN(Date.parse(publishAt))) throw new Error('تاريخ الجدولة غير صالح.');
+  if (publishAt) publishAt = new Date(publishAt).toISOString();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getAppsSheet_();
+    ensureHeaders_(sheet, APP_HEADERS);
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const app = rowToApp_(rows[i]);
+      if (app.id === id) {
+        sheet.getRange(i + 1, APP_HEADERS.indexOf('publishAt') + 1).setValue(publishAt);
+        logChange_(user, publishAt ? 'جدولة ظهور عمل' : 'إلغاء جدولة عمل',
+          app.name + (publishAt ? ' — يظهر من ' + publishAt : ''));
+        return { ok: true, id: app.id, publishAt: publishAt,
+          message: publishAt ? 'تمت جدولة «' + app.name + '» وما حيظهر قبل موعده.'
+            : 'أُلغيت جدولة «' + app.name + '».' };
+      }
+    }
+    throw new Error('لم يتم العثور على العمل.');
+  } finally { lock.releaseLock(); }
+}
+function masterExport(params) {
+  const user = requireSuperAdmin_(params.userId, params.sessionToken);
+  ensureHeaders_(getAppsSheet_(), APP_HEADERS);
+  const rows = getAppsSheet_().getDataRange().getValues();
+  const apps = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][1]) continue;
+    const obj = {};
+    APP_HEADERS.forEach(function (h, j) { obj[h] = cellText_(rows[i][j]); });
+    apps.push(obj);
+  }
+  logChange_(user, 'تصدير نسخة احتياطية', 'أعمال: ' + apps.length);
+  return { ok: true, backup: {
+    exportedAt: new Date().toISOString(), store: 'متجر التميز',
+    settings: readSettings_(), apps: apps,
+    note: 'نسخة الكتالوج والإعدادات فقط؛ لا تحتوي حسابات الأعضاء ولا كلمات المرور.'
