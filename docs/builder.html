@@ -48,6 +48,9 @@ button{font:inherit;cursor:pointer}
 .preview{border:1.5px dashed var(--line);border-radius:18px;padding:14px;margin-top:14px;min-height:60px;overflow:auto}
 .preview:empty{display:none}
 .preview img{max-width:100%;border-radius:14px}
+.resize-box{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin:10px 0;display:none}
+.resize-box img{max-width:100%;border-radius:12px;margin-top:8px}
+.resize-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 .thumb{width:100%;border-radius:16px;display:block;margin-top:10px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .tabs button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:10px 18px;font-weight:800}
@@ -242,17 +245,95 @@ function postBuilder(payload,btn,done){
   .catch(function(){showMsg('تعذّر الإرسال. تأكد من الاتصال وحاول تاني.',false);})
   .then(function(){if(btn)btn.disabled=false;});
 }
+/* --- تحديد حجم الصورة قبل الرفع: أبعاد/نسبة/جودة + معاينة فورية + إعادة تحجيم بـcanvas --- */
+var RESIZE={};
+function fmtBytes(n){return n>=1024*1024?(n/1024/1024).toFixed(2)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
+function resizeControlsHtml(id){
+  return '<div class="resize-box" id="resize-'+id+'"><b>📐 حجم الصورة قبل الرفع</b>'
+  +'<div class="meta" id="resizeInfo-'+id+'"></div><div class="resize-grid">'
+  +'<div><label>العرض (بكسل)</label><input type="number" min="1" max="8000" id="rw-'+id+'"></div>'
+  +'<div><label>الارتفاع (بكسل)</label><input type="number" min="1" max="8000" id="rh-'+id+'"></div>'
+  +'<div><label>النسبة المئوية %</label><input type="number" min="1" max="200" value="100" id="rp-'+id+'"></div>'
+  +'<div><label>جودة الضغط %</label><input type="number" min="10" max="100" value="90" id="rq-'+id+'"></div>'
+  +'<label class="check"><input type="checkbox" id="rk-'+id+'" checked> الحفاظ على النسبة</label></div>'
+  +'<img id="rimg-'+id+'" alt="معاينة الصورة بالحجم الجديد"></div>';
+}
+function setupResize(id){
+  var input=$(id);if(!input||$('resize-'+id))return;
+  input.insertAdjacentHTML('afterend',resizeControlsHtml(id));
+  input.addEventListener('change',function(){
+    var f=input.files&&input.files[0],box=$('resize-'+id);
+    if(!f){box.style.display='none';delete RESIZE[id];return;}
+    if(f.size>20*1024*1024){showMsg('الصورة أكبر من 20MB، اختار صورة أصغر.',false);input.value='';return;}
+    var r=new FileReader();
+    r.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        RESIZE[id]={img:img,file:f,ow:img.naturalWidth,oh:img.naturalHeight};
+        $('rw-'+id).value=img.naturalWidth;$('rh-'+id).value=img.naturalHeight;$('rp-'+id).value=100;
+        box.style.display='block';renderResize(id);
+      };
+      img.onerror=function(){showMsg('تعذّرت قراءة الصورة.',false);};
+      img.src=String(r.result);
+    };
+    r.readAsDataURL(f);
+  });
+  ['rw','rh','rp','rq','rk'].forEach(function(k){
+    $(k+'-'+id).addEventListener('input',function(){syncResize(id,k);});
+    $(k+'-'+id).addEventListener('change',function(){syncResize(id,k);});
+  });
+}
+function syncResize(id,from){
+  var st=RESIZE[id];if(!st)return;
+  var w=Math.max(1,parseInt($('rw-'+id).value,10)||st.ow),h=Math.max(1,parseInt($('rh-'+id).value,10)||st.oh);
+  if(from==='rp'){
+    var pc=Math.min(200,Math.max(1,parseInt($('rp-'+id).value,10)||100));
+    w=Math.round(st.ow*pc/100);h=Math.round(st.oh*pc/100);
+    $('rw-'+id).value=w;$('rh-'+id).value=h;
+  }else if($('rk-'+id).checked&&(from==='rw'||from==='rh')){
+    if(from==='rw'){h=Math.round(w*st.oh/st.ow);$('rh-'+id).value=h;}
+    else{w=Math.round(h*st.ow/st.oh);$('rw-'+id).value=w;}
+    $('rp-'+id).value=Math.round(w/st.ow*100);
+  }else if(from==='rw'||from==='rh'){
+    $('rp-'+id).value=Math.round(w/st.ow*100);
+  }
+  renderResize(id);
+}
+function resizedDataUrl(id){
+  var st=RESIZE[id];if(!st)return null;
+  var w=Math.min(8000,Math.max(1,parseInt($('rw-'+id).value,10)||st.ow));
+  var h=Math.min(8000,Math.max(1,parseInt($('rh-'+id).value,10)||st.oh));
+  var q=Math.min(100,Math.max(10,parseInt($('rq-'+id).value,10)||90))/100;
+  var c=document.createElement('canvas');c.width=w;c.height=h;
+  c.getContext('2d').drawImage(st.img,0,0,w,h);
+  var type=st.file.type==='image/png'?'image/png':(st.file.type==='image/webp'?'image/webp':'image/jpeg');
+  return {url:c.toDataURL(type,q),w:w,h:h,type:type};
+}
+function renderResize(id){
+  var st=RESIZE[id];if(!st)return;
+  var out=resizedDataUrl(id);if(!out)return;
+  var bytes=Math.round((out.url.split(',')[1]||'').length*3/4);
+  st.out=out;st.bytes=bytes;
+  $('rimg-'+id).src=out.url;
+  $('resizeInfo-'+id).textContent='الأصلية: '+st.ow+'×'+st.oh+' ('+fmtBytes(st.file.size)+') ← الجديدة: '+out.w+'×'+out.h+' (حوالي '+fmtBytes(bytes)+')'+(bytes>2*1024*1024?' — أكبر من حد 2MB، صغّر الأبعاد أو الجودة.':'');
+}
 function readImageFile(input){
   return new Promise(function(resolve,reject){
     var f=input.files&&input.files[0];
     if(!f){resolve(null);return;}
-    if(f.size>2*1024*1024){reject(new Error('الصورة أكبر من 2MB. صغّرها وحاول تاني.'));return;}
+    var st=RESIZE[input.id];
+    if(st&&st.out){
+      if(st.bytes>2*1024*1024){reject(new Error('الصورة بعد التحجيم أكبر من 2MB. صغّر الأبعاد أو جودة الضغط وحاول تاني.'));return;}
+      resolve({name:f.name,base64:st.out.url.split(',')[1]||''});return;
+    }
+    if(f.size>2*1024*1024){reject(new Error('الصورة أكبر من 2MB. صغّرها من خيارات الحجم وحاول تاني.'));return;}
     var r=new FileReader();
     r.onload=function(){resolve({name:f.name,base64:String(r.result).split(',')[1]||''});};
     r.onerror=function(){reject(new Error('تعذّرت قراءة الصورة.'));};
     r.readAsDataURL(f);
   });
 }
+['blockImageFile','pageImageFile','bannerFile'].forEach(setupResize);
 var DATA=null;
 var STORE_PAGES=[['all','كل صفحات المتجر'],['index.html','الصفحة الرئيسية'],['app.html','صفحة تفاصيل العمل'],
 ['ai.html','مركز الذكاء الاصطناعي'],['community.html','المجتمع الداخلي'],['security.html','مركز الأمان'],
@@ -413,6 +494,7 @@ function previewBlock(){
   if(kind==='image'||kind==='banner'){
     var src=$('blockImageUrl').value.trim();
     var file=$('blockImageFile').files&&$('blockImageFile').files[0];
+    if(file&&RESIZE.blockImageFile&&RESIZE.blockImageFile.out){box.innerHTML='<img src="'+RESIZE.blockImageFile.out.url+'" alt="">'+text;return;}
     var text=$('blockImageText').value;
     if(file){
       var r=new FileReader();
@@ -508,6 +590,7 @@ function deletePage(i){
 function previewPage(){
   var box=$('pagePreview'),src=$('pageImageUrl').value.trim();
   var file=$('pageImageFile').files&&$('pageImageFile').files[0];
+  if(file&&RESIZE.pageImageFile&&RESIZE.pageImageFile.out){box.innerHTML='<img src="'+RESIZE.pageImageFile.out.url+'" alt=""><h2>'+esc($('pageTitleInput').value)+'</h2><div>'+$('pageContent').value+'</div>';return;}
   var title='<h2>'+esc($('pageTitleInput').value||'عنوان الصفحة')+'</h2>';
   var content='<div>'+($('pageContent').value||'<p class="meta">لا يوجد محتوى بعد.</p>')+'</div>';
   if(file){
