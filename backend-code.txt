@@ -13,12 +13,13 @@ const MAX_PDF_BYTES = 25 * 1024 * 1024;
 const MAX_ICON_BYTES = 2 * 1024 * 1024;
 const MAX_WALLPAPER_BYTES = 10 * 1024 * 1024;
 const MAX_THEME_BYTES = 25 * 1024 * 1024;
+const AI_CATEGORIES = ['توليد الصور','إنشاء الفيديو','البرمجة','تحويل النص إلى صوت','الترجمة','إنشاء التطبيقات','المحادثة الذكية'];
 
 const APP_HEADERS = [
   'id', 'name', 'type', 'category', 'description', 'version', 'size',
   'price', 'platform', 'downloadUrl', 'driveFileId', 'iconUrl',
   'iconFileId', 'screenshots', 'published', 'featured', 'downloads',
-  'createdAt', 'updatedAt', 'ownerEmail', 'apkCheck'
+  'createdAt', 'updatedAt', 'ownerEmail', 'apkCheck', 'views'
 ];
 
 const SETTING_KEYS = ['storeName', 'tagline', 'accent', 'whatsapp', 'email', 'publicStoreUrl'];
@@ -41,19 +42,26 @@ function doGet(e) {
     let payload;
     try {
       payload = params.action === 'download' ? recordDownload(params.id)
-        : params.action === 'captcha' ? makeCaptcha()
+        : params.action === 'recordView' ? recordView(params)
         : params.action === 'register' ? registerUser(params)
         : params.action === 'login' ? loginUser(params)
         : params.action === 'reviews' ? listReviews(params.appId)
         : params.action === 'review' ? addReview(params)
         : params.action === 'applyDev' ? applyDev(params)
         : params.action === 'devApps' ? devApps(params)
+        : params.action === 'devStats' ? devStats(params)
+        : params.action === 'devNotify' ? devNotify(params)
+        : params.action === 'listNotifications' ? listNotifications(params)
+        : params.action === 'reportApp' ? reportApp(params)
+        : params.action === 'reviewApp' ? reviewApp(params)
         : params.action === 'sendToAdmin' ? sendToAdmin(params)
         : params.action === 'listMembers' ? listMembers(params)
         : params.action === 'sendToMember' ? sendToMember(params)
         : params.action === 'updateProfile' ? updateProfile(params)
         : params.action === 'changePassword' ? changePassword(params)
         : params.action === 'setBadges' ? setBadges(params)
+        : params.action === 'setRole' ? setRole(params)
+        : params.action === 'setPermissions' ? setPermissions(params)
         : getStoreData();
     } catch (err) {
       payload = { error: err && err.message ? err.message : 'حدث خطأ.' };
@@ -146,11 +154,13 @@ function getAppsSheet_() {
 
 function readPublishedApps_() {
   const rows = getAppsSheet_().getDataRange().getValues();
+  const stats = ratingStatsByApp_();
   const apps = [];
   for (let i = 1; i < rows.length; i++) {
     if (!rows[i][0] && !rows[i][1]) continue;
     const app = rowToApp_(rows[i]);
     if (!app.published) continue;
+    const st = stats[app.id] || { total: 0, count: 0, reviews: 0 };
     apps.push({
       id: app.id,
       name: app.name,
@@ -165,12 +175,51 @@ function readPublishedApps_() {
       screenshots: app.screenshots,
       featured: app.featured,
       downloads: app.downloads,
+      views: app.views,
+      ratingAverage: st.count ? Math.round(st.total / st.count * 10) / 10 : 0,
+      ratingCount: st.count,
+      security: securityInfo_(app),
       createdAt: app.createdAt,
       updatedAt: app.updatedAt,
       hasDownload: !!app.downloadUrl
     });
   }
   return apps;
+}
+
+/** تجميع التقييمات من ورقة Reviews: مجموع النجوم وعددها وعدد كل المراجعات لكل تطبيق. */
+function ratingStatsByApp_() {
+  const stats = {};
+  try {
+    const sheet = getCatalog_().getSheetByName('Reviews');
+    if (!sheet) return stats;
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const appId = String(rows[i][1] || '');
+      if (!appId) continue;
+      if (!stats[appId]) stats[appId] = { total: 0, count: 0, reviews: 0 };
+      const rating = Number(rows[i][5]) || 0;
+      if (rating > 0) { stats[appId].total += rating; stats[appId].count++; }
+      stats[appId].reviews++;
+    }
+  } catch (e) { /* التقييمات اختيارية في عرض المتجر */ }
+  return stats;
+}
+
+/**
+ * ملخص أمان مختصر للعامة من apkCheck: هل نجح الفحص البنيوي ونوعه وتاريخه
+ * ومصدر العمل، دون كشف بريد المالك أو بصمة الملف.
+ */
+function securityInfo_(app) {
+  let info = null;
+  try { info = app.apkCheck ? JSON.parse(app.apkCheck) : null; } catch (e) { info = null; }
+  const checked = !!(info && info.status === 'passed');
+  return {
+    checked: checked,
+    checkKind: checked ? String(info.kind || 'apk') : '',
+    checkedAt: checked ? String(info.checkedAt || '') : '',
+    source: app.ownerEmail ? 'مطور معتمد' : 'صاحب المتجر'
+  };
 }
 
 function readSettings_() {
@@ -212,6 +261,7 @@ function rowToApp_(row) {
   app.published = normalizeBool_(app.published);
   app.featured = normalizeBool_(app.featured);
   app.downloads = Number(app.downloads) || 0;
+  app.views = Number(app.views) || 0;
   app.createdAt = String(app.createdAt || '');
   app.updatedAt = String(app.updatedAt || '');
   app.ownerEmail = String(app.ownerEmail || '');
@@ -237,7 +287,74 @@ function normalizeBool_(v) {
 }
 
 /* ---------------- حسابات الزوار ---------------- */
-const USER_HEADERS = ['id', 'name', 'email', 'passwordHash', 'createdAt', 'role', 'devStatus', 'devReason', 'devAppliedAt', 'badges'];
+const USER_HEADERS = ['id', 'name', 'email', 'passwordHash', 'createdAt', 'role', 'devStatus', 'devReason', 'devAppliedAt', 'badges', 'permissions'];
+
+/* ---------------- الأدوار والصلاحيات ----------------
+ * الأدوار: super_admin (بريد الأدمن حصراً، لا يُمنح ولا يُغيَّر)، admin،
+ * editor، reviewer، developer، user (member القديم = user).
+ * عمود permissions في Users يحمل JSON بالصلاحيات المخصصة فقط؛ الصلاحية
+ * الفعلية = افتراضيات الدور مدموجة مع المخصصة، والمخصصة تتجاوز الافتراضية
+ * مفتاحاً بمفتاح (true تمنح وfalse تسحب). السوبر أدمن كل صلاحياته true دائماً.
+ */
+const PERMISSION_KEYS = ['manageApps', 'manageUsers', 'editApps', 'reviewApps', 'uploadOwn', 'commentRate'];
+const PERMISSION_LABELS = {
+  manageApps: 'إدارة التطبيقات',
+  manageUsers: 'إدارة الأعضاء',
+  editApps: 'تعديل أي تطبيق',
+  reviewApps: 'مراجعة ونشر التطبيقات',
+  uploadOwn: 'رفع أعماله الخاصة',
+  commentRate: 'التعليق والتقييم'
+};
+const ROLES = {
+  super_admin: { label: 'سوبر أدمن (صاحب المتجر)', defaults: { manageApps: true, manageUsers: true, editApps: true, reviewApps: true, uploadOwn: true, commentRate: true } },
+  admin: { label: 'أدمن', defaults: { manageApps: true, manageUsers: true, editApps: true, reviewApps: true, uploadOwn: true, commentRate: true } },
+  editor: { label: 'محرر', defaults: { manageApps: false, manageUsers: false, editApps: true, reviewApps: false, uploadOwn: false, commentRate: true } },
+  reviewer: { label: 'مراجع', defaults: { manageApps: false, manageUsers: false, editApps: false, reviewApps: true, uploadOwn: false, commentRate: true } },
+  developer: { label: 'مطور', defaults: { manageApps: false, manageUsers: false, editApps: false, reviewApps: false, uploadOwn: true, commentRate: true } },
+  user: { label: 'عضو', defaults: { manageApps: false, manageUsers: false, editApps: false, reviewApps: false, uploadOwn: false, commentRate: true } }
+};
+function normalizeRole_(storedRole, email) {
+  if (String(email || '').toLowerCase() === ADMIN_EMAIL) return 'super_admin';
+  const role = String(storedRole || '').trim();
+  if (role === 'member' || !ROLES[role] || role === 'super_admin') return 'user';
+  return role;
+}
+function parseCustomPermissions_(value) {
+  let obj = value;
+  if (typeof obj === 'string') {
+    try { obj = JSON.parse(obj || '{}'); } catch (e) { obj = {}; }
+  }
+  const custom = {};
+  if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+    PERMISSION_KEYS.forEach(function (key) {
+      if (typeof obj[key] === 'boolean') custom[key] = obj[key];
+    });
+  }
+  return custom;
+}
+function effectivePermissions_(role, customValue) {
+  const defaults = (ROLES[role] || ROLES.user).defaults;
+  const custom = parseCustomPermissions_(customValue);
+  const effective = {};
+  PERMISSION_KEYS.forEach(function (key) {
+    effective[key] = role === 'super_admin' ? true
+      : (typeof custom[key] === 'boolean' ? custom[key] : !!defaults[key]);
+  });
+  return effective;
+}
+function hasPermission_(user, key) {
+  return !!(user && user.permissions && user.permissions[key] === true);
+}
+function roleCatalog_() {
+  return Object.keys(ROLES).map(function (id) {
+    return { id: id, label: ROLES[id].label, defaults: ROLES[id].defaults };
+  });
+}
+function permissionCatalog_() {
+  return PERMISSION_KEYS.map(function (key) {
+    return { id: key, label: PERMISSION_LABELS[key] };
+  });
+}
 /* أوسمة الأعضاء المعرفة مسبقاً: أيقونة ولون صغيران يظهران جنب الاسم. */
 const BADGES = {
   verified_dev: { id: 'verified_dev', name: 'مطور موثّق', icon: '🛠️', color: '#047857' },
@@ -296,9 +413,12 @@ function hashPassword_(email, passwordHash) {
   }).join('');
 }
 function publicUser_(row) {
+  const role = normalizeRole_(row[5], row[2]);
   const user = {
     id: String(row[0]), name: String(row[1]), email: String(row[2]),
-    role: String(row[2]).toLowerCase() === ADMIN_EMAIL ? 'admin' : String(row[5] || 'member'),
+    role: role,
+    roleLabel: ROLES[role].label,
+    permissions: effectivePermissions_(role, row[10]),
     devStatus: String(row[6] || 'none'),
     badges: publicBadges_(row[9])
   };
@@ -306,7 +426,6 @@ function publicUser_(row) {
   return user;
 }
 function registerUser(params) {
-  verifyCaptcha_(params.captchaToken, params.captchaAnswer);
   const name = cleanText_(params.name, 80);
   const email = String(params.email || '').trim().toLowerCase().slice(0, 120);
   const passwordHash = String(params.passwordHash || '').trim();
@@ -322,13 +441,12 @@ function registerUser(params) {
       if (String(rows[i][2]).toLowerCase() === email) throw new Error('هذا البريد مسجل من قبل. سجل الدخول.');
     }
     const row = [Utilities.getUuid(), name, email, hashPassword_(email, passwordHash),
-      new Date().toISOString(), 'member', 'none', '', '', '[]'];
+      new Date().toISOString(), 'user', 'none', '', '', '[]', '{}'];
     sheet.appendRow(row);
     return { ok: true, user: publicUser_(row) };
   } finally { lock.releaseLock(); }
 }
 function loginUser(params) {
-  verifyCaptcha_(params.captchaToken, params.captchaAnswer);
   const email = String(params.email || '').trim().toLowerCase().slice(0, 120);
   const rows = getUsersSheet_().getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
@@ -389,14 +507,21 @@ function getReviewsSheet_() {
   }
   return sheet;
 }
+function userFromRow_(row, rowIndex) {
+  const role = normalizeRole_(row[5], row[2]);
+  return {
+    id: String(row[0]), name: String(row[1]), email: String(row[2]),
+    role: role, roleLabel: ROLES[role].label,
+    permissions: effectivePermissions_(role, row[10]),
+    customPermissions: parseCustomPermissions_(row[10]),
+    devStatus: String(row[6] || 'none'),
+    badges: parseBadgeIds_(row[9]), rowIndex: rowIndex
+  };
+}
 function findUserById_(userId) {
   const rows = getUsersSheet_().getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]) === String(userId)) {
-      return { id: String(rows[i][0]), name: String(rows[i][1]), email: String(rows[i][2]),
-        role: String(rows[i][5] || 'member'), devStatus: String(rows[i][6] || 'none'),
-        badges: parseBadgeIds_(rows[i][9]), rowIndex: i + 1 };
-    }
+    if (String(rows[i][0]) === String(userId)) return userFromRow_(rows[i], i + 1);
   }
   return null;
 }
@@ -428,14 +553,18 @@ function listReviews(appId) {
   return { ok: true, reviews: reviews.slice(0, 50), average: count ? Math.round(total / count * 10) / 10 : 0, count: count };
 }
 function addReview(params) {
-  verifyCaptcha_(params.captchaToken, params.captchaAnswer);
   const appId = params.appId, userId = params.userId, rating = params.rating;
   let comment = params.comment;
   const cleanAppId = String(appId || '').trim().slice(0, 100);
   const cleanRating = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
   comment = cleanText_(comment, 500);
-  const user = findUserById_(userId);
+  const user = params.sessionToken
+    ? requireUser_(userId, params.sessionToken)
+    : findUserById_(userId);
   if (!user) throw new Error('سجل دخولك أولاً عشان تقيّم وتعلّق.');
+  if (!hasPermission_(user, 'commentRate')) {
+    throw new Error('صلاحية التعليق والتقييم غير مفعّلة لحسابك. تواصل مع صاحب المتجر.');
+  }
   if (!cleanAppId || (!cleanRating && !comment)) throw new Error('اختر نجوماً أو اكتب تعليقاً.');
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -448,7 +577,7 @@ function addReview(params) {
   return listReviews(cleanAppId);
 }
 
-/* ---------------- الحماية: سرّ التوقيع والكابتشا والجلسة ---------------- */
+/* ---------------- الحماية: سرّ التوقيع والجلسة ---------------- */
 function getSecret_() {
   const props = PropertiesService.getScriptProperties();
   let secret = props.getProperty('STORE_SECRET');
@@ -475,16 +604,6 @@ function safeEqual_(a, b) {
 function cleanText_(value, maxLen) {
   return String(value || '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, maxLen);
 }
-function makeCaptcha() {
-  const a = 2 + Math.floor(Math.random() * 8);
-  const b = 2 + Math.floor(Math.random() * 8);
-  const exp = Date.now() + 10 * 60 * 1000;
-  const token = exp + '.' + a + '.' + b + '.' + sign_('captcha|' + a + '|' + b + '|' + exp);
-  return { ok: true, question: 'كم يساوي ' + a + ' + ' + b + '؟', captchaToken: token };
-}
-function verifyCaptcha_(token, answer) {
-  return true;
-}
 function makeSessionToken_(userId) {
   const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
   return exp + '.' + sign_('session|' + userId + '|' + exp);
@@ -500,12 +619,25 @@ function requireUser_(userId, sessionToken) {
   }
   return user;
 }
-function requireDeveloper_(userId, sessionToken) {
+function isApprovedDeveloper_(user) {
+  return !!user && user.role === 'developer' && user.devStatus === 'approved';
+}
+/** يقدر يرفع أعماله: مطور معتمد، أو من لديه صلاحية uploadOwn (افتراضية أو مخصصة). */
+function canUpload_(user) {
+  return isApprovedDeveloper_(user) || hasPermission_(user, 'uploadOwn');
+}
+function requireUploader_(userId, sessionToken) {
   const user = requireUser_(userId, sessionToken);
-  if (user.role !== 'developer' || user.devStatus !== 'approved') {
-    throw new Error('هذه الصفحة للمطورين المعتمدين فقط.');
+  if (!canUpload_(user)) {
+    throw new Error('هذه الصفحة للمطورين المعتمدين أو من لديهم صلاحية رفع أعمالهم فقط.');
   }
   return user;
+}
+/** هل العمل ملك المستخدم؟ أعمال صاحب المتجر بلا ownerEmail تخص السوبر أدمن. */
+function ownsApp_(user, app) {
+  const owner = String(app.ownerEmail || '').toLowerCase();
+  if (owner) return owner === String(user.email || '').toLowerCase();
+  return user.role === 'super_admin';
 }
 
 /* ---------------- رسائل البريد بين الأدمن والأعضاء ---------------- */
@@ -515,10 +647,26 @@ function cleanMessage_(value, maxLen) {
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
     .trim().slice(0, maxLen);
 }
+function requireSuperAdmin_(userId, sessionToken) {
+  const user = requireUser_(userId, sessionToken);
+  if (user.role !== 'super_admin') {
+    throw new Error('هذه الصفحة للسوبر أدمن (صاحب المتجر) فقط.');
+  }
+  return user;
+}
 function requireAdmin_(userId, sessionToken) {
   const user = requireUser_(userId, sessionToken);
-  if (String(user.email || '').toLowerCase() !== ADMIN_EMAIL) {
+  if (user.role !== 'super_admin' && user.role !== 'admin') {
     throw new Error('هذه الصفحة للأدمن فقط.');
+  }
+  return user;
+}
+/** إدارة الأعضاء: الأدمن فأعلى، أو من لديه صلاحية manageUsers. */
+function requireManageUsers_(userId, sessionToken) {
+  const user = requireUser_(userId, sessionToken);
+  if (user.role !== 'super_admin' && user.role !== 'admin' &&
+      !hasPermission_(user, 'manageUsers')) {
+    throw new Error('هذه الصفحة لمن لديه صلاحية إدارة الأعضاء فقط.');
   }
   return user;
 }
@@ -543,28 +691,38 @@ function sendToAdmin(params) {
   });
   return { ok: true, message: 'وصلت رسالتك لصاحب المتجر. حيرد عليك في بريدك.' };
 }
-/** قائمة الأعضاء للأدمن وحده؛ بريد العضو لا يظهر لأي زائر أو عضو آخر. */
+/** قائمة الأعضاء لمن يدير الأعضاء وحده؛ بريد العضو لا يظهر لأي زائر أو عضو آخر. */
 function listMembers(params) {
-  requireAdmin_(params.userId, params.sessionToken);
+  const viewer = requireManageUsers_(params.userId, params.sessionToken);
   const rows = getUsersSheet_().getDataRange().getValues();
   const members = [];
   for (let i = 1; i < rows.length; i++) {
     if (!rows[i][0] && !rows[i][2]) continue;
-    const email = String(rows[i][2] || '');
+    const member = userFromRow_(rows[i], i + 1);
     members.push({
-      id: String(rows[i][0]),
-      name: String(rows[i][1] || 'عضو'),
-      email: email,
-      role: email.toLowerCase() === ADMIN_EMAIL ? 'admin' : String(rows[i][5] || 'member'),
-      devStatus: String(rows[i][6] || 'none'),
+      id: member.id,
+      name: member.name || 'عضو',
+      email: member.email,
+      role: member.role,
+      roleLabel: member.roleLabel,
+      permissions: member.permissions,
+      customPermissions: member.customPermissions,
+      devStatus: member.devStatus,
       badges: publicBadges_(rows[i][9])
     });
   }
-  return { ok: true, members: members, badgeCatalog: badgeCatalog_() };
+  return {
+    ok: true, members: members, badgeCatalog: badgeCatalog_(),
+    roleCatalog: roleCatalog_(), permissionCatalog: permissionCatalog_(),
+    viewer: {
+      id: viewer.id, role: viewer.role, roleLabel: viewer.roleLabel,
+      permissions: viewer.permissions, isSuperAdmin: viewer.role === 'super_admin'
+    }
+  };
 }
 /** الأدمن يراسل عضواً محدداً بـmemberId (userId هنا هوية الأدمن للجلسة). */
 function sendToMember(params) {
-  requireAdmin_(params.userId, params.sessionToken);
+  requireManageUsers_(params.userId, params.sessionToken);
   const mail = readMailFields_(params);
   const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
   if (!memberId) throw new Error('اختر العضو أولاً.');
@@ -584,7 +742,7 @@ function sendToMember(params) {
 
 /* الأدمن يعيّن أوسمة عضو محدد من القائمة المعرفة فقط. */
 function setBadges(params) {
-  requireAdmin_(params.userId, params.sessionToken);
+  requireManageUsers_(params.userId, params.sessionToken);
   const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
   if (!memberId) throw new Error('اختر العضو أولاً.');
   let requested = params.badges;
@@ -606,15 +764,80 @@ function setBadges(params) {
     message: ids.length ? 'تم حفظ أوسمة ' + member.name + '.' : 'تمت إزالة أوسمة ' + member.name + '.' };
 }
 
+/* السوبر أدمن وحده يعيّن دور عضو؛ دور السوبر أدمن نفسه لا يُمنح ولا يُغيَّر. */
+function setRole(params) {
+  requireSuperAdmin_(params.userId, params.sessionToken);
+  const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
+  const role = String(params.role || '').trim();
+  if (!memberId) throw new Error('اختر العضو أولاً.');
+  if (!ROLES[role] || role === 'super_admin') {
+    throw new Error('الدور غير صالح. دور السوبر أدمن لبريد صاحب المتجر حصراً ولا يُمنح من هنا.');
+  }
+  const member = findUserById_(memberId);
+  if (!member) throw new Error('العضو غير موجود.');
+  if (member.role === 'super_admin') {
+    throw new Error('ما تقدر تغيّر دور السوبر أدمن نفسه.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getUsersSheet_();
+    sheet.getRange(member.rowIndex, USER_HEADERS.indexOf('role') + 1).setValue(role);
+    if (role === 'developer') {
+      sheet.getRange(member.rowIndex, USER_HEADERS.indexOf('devStatus') + 1).setValue('approved');
+    }
+  } finally { lock.releaseLock(); }
+  return {
+    ok: true, memberId: member.id, role: role, roleLabel: ROLES[role].label,
+    permissions: effectivePermissions_(role, member.customPermissions),
+    message: 'تم تعيين دور ' + member.name + ' إلى «' + ROLES[role].label + '».'
+  };
+}
+
+/**
+ * السوبر أدمن وحده يضبط الصلاحيات المخصصة لعضو: تُخزَّن المفاتيح المرسلة فقط
+ * وتتجاوز افتراضيات الدور مفتاحاً بمفتاح. إرسال {} أو reset=true يرجع للافتراضيات.
+ */
+function setPermissions(params) {
+  requireSuperAdmin_(params.userId, params.sessionToken);
+  const memberId = String(params.memberId || params.targetUserId || '').trim().slice(0, 100);
+  if (!memberId) throw new Error('اختر العضو أولاً.');
+  const member = findUserById_(memberId);
+  if (!member) throw new Error('العضو غير موجود.');
+  if (member.role === 'super_admin') {
+    throw new Error('صلاحيات السوبر أدمن كاملة دائماً وما بتتغيّر من هنا.');
+  }
+  let requested = params.permissions;
+  if (typeof requested === 'string') {
+    try { requested = JSON.parse(requested); } catch (e) { requested = null; }
+  }
+  if (params.reset === true || params.reset === 'true') requested = {};
+  if (!requested || typeof requested !== 'object' || Array.isArray(requested)) {
+    throw new Error('الصلاحيات غير صالحة.');
+  }
+  const custom = parseCustomPermissions_(requested);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getUsersSheet_().getRange(member.rowIndex, USER_HEADERS.indexOf('permissions') + 1)
+      .setValue(JSON.stringify(custom));
+  } finally { lock.releaseLock(); }
+  return {
+    ok: true, memberId: member.id, role: member.role, roleLabel: member.roleLabel,
+    customPermissions: custom,
+    permissions: effectivePermissions_(member.role, custom),
+    message: 'تم حفظ صلاحيات ' + member.name + '.'
+  };
+}
+
 /* ---------------- طلب صلاحية مطور ---------------- */
 function devDecisionToken_(userId, action, exp) {
   return sign_('dev|' + action + '|' + userId + '|' + exp);
 }
 function applyDev(params) {
-  verifyCaptcha_(params.captchaToken, params.captchaAnswer);
   const user = requireUser_(params.userId, params.sessionToken);
-  if (user.role === 'developer' && user.devStatus === 'approved') {
-    return { ok: true, devStatus: 'approved', message: 'إنت مطور معتمد أصلاً.' };
+  if (canUpload_(user)) {
+    return { ok: true, devStatus: 'approved', message: 'عندك صلاحية رفع أعمالك أصلاً.' };
   }
   if (user.devStatus === 'pending') {
     return { ok: true, devStatus: 'pending', message: 'طلبك وصل وقيد المراجعة.' };
@@ -658,7 +881,7 @@ function handleDevDecision_(params) {
   } else {
     const sheet = getUsersSheet_();
     if (action === 'approveDev') {
-      sheet.getRange(user.rowIndex, 6).setValue('developer');
+      if (user.role === 'user') sheet.getRange(user.rowIndex, 6).setValue('developer');
       sheet.getRange(user.rowIndex, 7).setValue('approved');
       const badgeIds = parseBadgeIds_(user.badges);
       if (badgeIds.indexOf('verified_dev') === -1) badgeIds.unshift('verified_dev');
@@ -667,7 +890,7 @@ function handleDevDecision_(params) {
       title = 'تمت الموافقة';
       message = 'العضو ' + user.name + ' بقى مطوراً معتمداً. يقدر يرفع تطبيقاته هو فقط، وكل تطبيق ينتظر مراجعتك ونشرك من لوحة التحكم.';
     } else {
-      sheet.getRange(user.rowIndex, 6).setValue('member');
+      if (user.role === 'developer') sheet.getRange(user.rowIndex, 6).setValue('user');
       sheet.getRange(user.rowIndex, 7).setValue('rejected');
       title = 'تم رفض الطلب';
       message = 'رفضت طلب صلاحية المطور للعضو ' + user.name + '. يقدر يقدم طلباً جديداً لاحقاً.';
@@ -693,23 +916,229 @@ function ensureOwnerColumn_() {
   ensureHeaders_(getAppsSheet_(), APP_HEADERS);
 }
 function devApps(params) {
-  const user = requireDeveloper_(params.userId, params.sessionToken);
+  const user = requireUploader_(params.userId, params.sessionToken);
   ensureOwnerColumn_();
   const rows = getAppsSheet_().getDataRange().getValues();
   const apps = [];
   for (let i = 1; i < rows.length; i++) {
     if (!rows[i][0] && !rows[i][1]) continue;
     const app = rowToApp_(rows[i]);
-    if (String(app.ownerEmail || '').toLowerCase() !== user.email.toLowerCase()) continue;
+    if (!ownsApp_(user, app)) continue;
     apps.push({
       id: app.id, name: app.name, type: app.type, category: app.category,
       description: app.description, version: app.version, size: app.size,
       price: app.price, iconUrl: app.iconUrl, published: app.published,
-      downloads: app.downloads, updatedAt: app.updatedAt, apkCheck: app.apkCheck
+      downloads: app.downloads, views: app.views,
+      updatedAt: app.updatedAt, apkCheck: app.apkCheck
     });
   }
   return { ok: true, apps: apps };
 }
+/* ---------------- المشاهدات والمراجعة والبلاغات والإشعارات ---------------- */
+/** عدّاد المشاهدات: يُستدعى عند فتح تفاصيل تطبيق منشور ويرجع العدد الجديد. */
+function recordView(params) {
+  if (!isConfigured_()) throw new Error('المتجر قيد الإعداد.');
+  const id = String((params && (params.id || params.appId)) || '').trim().slice(0, 100);
+  if (!id) throw new Error('معرّف التطبيق مفقود.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getAppsSheet_();
+    ensureHeaders_(sheet, APP_HEADERS);
+    const rows = sheet.getDataRange().getValues();
+    const viewsCol = APP_HEADERS.indexOf('views') + 1;
+    for (let i = 1; i < rows.length; i++) {
+      const app = rowToApp_(rows[i]);
+      if (app.id === id) {
+        if (!app.published) throw new Error('هذا التطبيق غير متاح حالياً.');
+        const next = (Number(app.views) || 0) + 1;
+        sheet.getRange(i + 1, viewsCol).setValue(next);
+        return { ok: true, id: app.id, views: next };
+      }
+    }
+    throw new Error('لم يتم العثور على التطبيق.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * مراجعة تطبيق: نشر أو إلغاء نشر لمن لديه reviewApps أو manageApps.
+ * يبدّل عمود published فقط، فلا يتعارض مع لوحة التحكم التي تقرأ الورقة نفسها.
+ */
+function reviewApp(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  if (!hasPermission_(user, 'reviewApps') && !hasPermission_(user, 'manageApps')) {
+    throw new Error('هذه الصفحة لمن لديه صلاحية مراجعة أو إدارة التطبيقات فقط.');
+  }
+  const id = String(params.appId || params.id || '').trim().slice(0, 100);
+  if (!id) throw new Error('معرّف التطبيق مفقود.');
+  const publish = params.publish === true || params.publish === 1 ||
+    String(params.publish).trim().toLowerCase() === 'true';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getAppsSheet_();
+    ensureHeaders_(sheet, APP_HEADERS);
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const app = rowToApp_(rows[i]);
+      if (app.id === id) {
+        sheet.getRange(i + 1, APP_HEADERS.indexOf('published') + 1).setValue(publish);
+        sheet.getRange(i + 1, APP_HEADERS.indexOf('updatedAt') + 1)
+          .setValue(new Date().toISOString());
+        return {
+          ok: true, id: app.id, published: publish,
+          message: publish ? 'تم نشر «' + app.name + '».' : 'تم إلغاء نشر «' + app.name + '».'
+        };
+      }
+    }
+    throw new Error('لم يتم العثور على التطبيق.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** عضو مسجل يبلّغ عن تطبيق؛ البلاغ يصل صاحب المتجر بالبريد. */
+function reportApp(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const id = String(params.appId || params.id || '').trim().slice(0, 100);
+  if (!id) throw new Error('معرّف التطبيق مفقود.');
+  const reason = cleanMessage_(params.reason || params.message, 500);
+  if (!reason) throw new Error('اكتب سبب البلاغ.');
+  const rows = getAppsSheet_().getDataRange().getValues();
+  let app = null;
+  for (let i = 1; i < rows.length; i++) {
+    const candidate = rowToApp_(rows[i]);
+    if (candidate.id === id) { app = candidate; break; }
+  }
+  if (!app) throw new Error('لم يتم العثور على التطبيق.');
+  MailApp.sendEmail({
+    to: ADMIN_EMAIL,
+    replyTo: user.email,
+    subject: 'بلاغ عن تطبيق في متجر التميز: ' + app.name,
+    body: 'العضو ' + user.name + ' (' + user.email + ') بلّغ عن التطبيق «' + app.name +
+      '» (المعرّف: ' + app.id + ').\n\nسبب البلاغ:\n' + reason +
+      '\n\nراجع التطبيق من لوحة التحكم، وتقدر تلغي نشره إن لزم.'
+  });
+  return { ok: true, message: 'وصل بلاغك لصاحب المتجر. شكراً لتنبيهك.' };
+}
+
+/** إحصائيات المطور عن أعماله هو: تحميلات ومشاهدات وتقييمات وفحص الملف. */
+function devStats(params) {
+  const user = requireUploader_(params.userId, params.sessionToken);
+  ensureOwnerColumn_();
+  const stats = ratingStatsByApp_();
+  const rows = getAppsSheet_().getDataRange().getValues();
+  const apps = [];
+  let totalDownloads = 0, totalViews = 0;
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][1]) continue;
+    const app = rowToApp_(rows[i]);
+    if (!ownsApp_(user, app)) continue;
+    const st = stats[app.id] || { total: 0, count: 0, reviews: 0 };
+    let apkCheck = null;
+    try { apkCheck = app.apkCheck ? JSON.parse(app.apkCheck) : null; } catch (e) { apkCheck = app.apkCheck; }
+    totalDownloads += app.downloads;
+    totalViews += app.views;
+    apps.push({
+      id: app.id, name: app.name, type: app.type, published: app.published,
+      downloads: app.downloads, views: app.views,
+      ratingAverage: st.count ? Math.round(st.total / st.count * 10) / 10 : 0,
+      ratingCount: st.count, reviewsCount: st.reviews,
+      apkCheck: apkCheck, updatedAt: app.updatedAt
+    });
+  }
+  return {
+    ok: true, apps: apps,
+    totals: { appsCount: apps.length, totalDownloads: totalDownloads, totalViews: totalViews }
+  };
+}
+
+const NOTIFICATION_HEADERS = ['id', 'appId', 'userId', 'title', 'message', 'createdAt'];
+function getNotificationsSheet_(create) {
+  const ss = getCatalog_();
+  let sheet = ss.getSheetByName('Notifications');
+  if (!sheet) {
+    if (!create) return null;
+    sheet = ss.insertSheet('Notifications');
+    sheet.appendRow(NOTIFICATION_HEADERS);
+  }
+  ensureHeaders_(sheet, NOTIFICATION_HEADERS);
+  return sheet;
+}
+
+/** مطور يرسل إشعار تحديث عن تطبيقه هو فقط، ويُخزَّن في ورقة Notifications. */
+function devNotify(params) {
+  const user = requireUploader_(params.userId, params.sessionToken);
+  const id = String(params.appId || params.id || '').trim().slice(0, 100);
+  if (!id) throw new Error('اختر التطبيق أولاً.');
+  const title = cleanText_(params.title, 120);
+  const message = cleanMessage_(params.message, 1000);
+  if (!title) throw new Error('اكتب عنوان الإشعار.');
+  if (!message) throw new Error('اكتب نص الإشعار.');
+  const rows = getAppsSheet_().getDataRange().getValues();
+  let app = null;
+  for (let i = 1; i < rows.length; i++) {
+    const candidate = rowToApp_(rows[i]);
+    if (candidate.id === id) { app = candidate; break; }
+  }
+  if (!app) throw new Error('لم يتم العثور على التطبيق.');
+  if (!ownsApp_(user, app)) throw new Error('ما تقدر ترسل إشعاراً عن تطبيق زول تاني.');
+  const notification = {
+    id: Utilities.getUuid(), appId: app.id, userId: user.id,
+    title: title, message: message, createdAt: new Date().toISOString()
+  };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getNotificationsSheet_(true).appendRow([
+      notification.id, notification.appId, notification.userId,
+      notification.title, notification.message, notification.createdAt
+    ]);
+  } finally { lock.releaseLock(); }
+  return {
+    ok: true, id: notification.id, appId: app.id, createdAt: notification.createdAt,
+    message: 'تم نشر إشعار التحديث عن «' + app.name + '».'
+  };
+}
+
+/** أحدث إشعارات التحديث للعامة: اسم التطبيق واسم المطور فقط، دون أي بريد. */
+function listNotifications(params) {
+  const limit = Math.max(1, Math.min(50, Math.round(Number(params && params.limit) || 20)));
+  const sheet = getNotificationsSheet_(false);
+  if (!sheet) return { ok: true, notifications: [] };
+  const appNames = {};
+  try {
+    const appRows = getAppsSheet_().getDataRange().getValues();
+    for (let i = 1; i < appRows.length; i++) {
+      appNames[String(appRows[i][0])] = String(appRows[i][1] || '');
+    }
+  } catch (e) { /* اسم التطبيق اختياري */ }
+  const authorNames = {};
+  try {
+    const userRows = getUsersSheet_().getDataRange().getValues();
+    for (let i = 1; i < userRows.length; i++) {
+      authorNames[String(userRows[i][0])] = String(userRows[i][1] || '');
+    }
+  } catch (e) { /* اسم المطور اختياري */ }
+  const rows = sheet.getDataRange().getValues();
+  const notifications = [];
+  for (let i = rows.length - 1; i >= 1 && notifications.length < limit; i--) {
+    if (!rows[i][0]) continue;
+    notifications.push({
+      id: String(rows[i][0]),
+      appId: String(rows[i][1] || ''),
+      appName: appNames[String(rows[i][1] || '')] || '',
+      authorName: authorNames[String(rows[i][2] || '')] || '',
+      title: String(rows[i][3] || ''),
+      message: String(rows[i][4] || ''),
+      createdAt: rows[i][5] instanceof Date ? rows[i][5].toISOString() : String(rows[i][5] || '')
+    });
+  }
+  return { ok: true, notifications: notifications };
+}
+
 function getDevFolder_() {
   const folders = DriveApp.getFoldersByName(DEV_FOLDER_NAME);
   return folders.hasNext() ? folders.next() : DriveApp.createFolder(DEV_FOLDER_NAME);
@@ -897,14 +1326,17 @@ function doPost(e) {
       try { data = JSON.parse(e.postData.contents); } catch (err) { data = {}; }
     }
     if (!data.userId && e && e.parameter) data = e.parameter;
-    const user = requireDeveloper_(data.userId, data.sessionToken);
+    const user = requireUser_(data.userId, data.sessionToken);
     const name = cleanText_(data.name, 100);
     if (!name) throw new Error('الاسم إلزامي.');
-    const type = ['لعبة','كتاب','خلفية','ثيم'].indexOf(data.type) !== -1 ? data.type : 'تطبيق';
+    const type = ['لعبة','كتاب','خلفية','ثيم','أداة ذكاء اصطناعي'].indexOf(data.type) !== -1 ? data.type : 'تطبيق';
     const isBook = type === 'كتاب';
     const isWallpaper = type === 'خلفية';
     const isTheme = type === 'ثيم';
-    const category = cleanText_(data.category, 60) || 'عام';
+    const isAi = type === 'أداة ذكاء اصطناعي';
+    const aiCategory = AI_CATEGORIES.indexOf(cleanText_(data.aiCategory, 60)) !== -1
+      ? cleanText_(data.aiCategory, 60) : 'المحادثة الذكية';
+    const category = isAi ? 'ذكاء اصطناعي: ' + aiCategory : (cleanText_(data.category, 60) || 'عام');
     const description = cleanText_(data.description, 2000);
     const version = cleanText_(data.version, 30) || '1.0';
     const price = cleanText_(data.price, 30) || 'مجاني';
@@ -918,9 +1350,15 @@ function doPost(e) {
         if (String(rows[i][0]) === wantedId) { rowIndex = i + 1; existing = rowToApp_(rows[i]); break; }
       }
       if (!existing) throw new Error('العمل غير موجود.');
-      if (String(existing.ownerEmail || '').toLowerCase() !== user.email.toLowerCase()) {
+      if (ownsApp_(user, existing)) {
+        if (!canUpload_(user)) {
+          throw new Error('صلاحية رفع وتعديل أعمالك غير مفعّلة لحسابك.');
+        }
+      } else if (!hasPermission_(user, 'editApps') && !hasPermission_(user, 'manageApps')) {
         throw new Error('ما تقدر تعدّل عمل زول تاني.');
       }
+    } else if (!canUpload_(user)) {
+      throw new Error('هذه الصفحة للمطورين المعتمدين أو من لديهم صلاحية رفع أعمالهم فقط.');
     }
     let downloadUrl = existing ? existing.downloadUrl : '';
     let driveFileId = existing ? existing.driveFileId : '';
@@ -933,7 +1371,26 @@ function doPost(e) {
     const incomingName = data.fileName || data.apkName;
     if (incomingBase64) {
       // الفحص قبل أي حفظ في Drive: ملف غير صالح يُرفض ولا يُخزَّن.
-      if (isWallpaper) {
+      if (isAi) {
+        const aiName = String(incomingName || '').toLowerCase();
+        if (/\.apk$/.test(aiName)) {
+          fileBytes = decodeBase64File_(incomingBase64, MAX_APK_BYTES, 'ملف أداة الذكاء الاصطناعي');
+          apkCheckInfo = inspectApk_(fileBytes); apkNameCheckKind_(apkCheckInfo);
+          apkCheckInfo.kind = 'ai-apk'; fileName = incomingName;
+        } else if (/\.zip$/.test(aiName)) {
+          fileBytes = decodeBase64File_(incomingBase64, MAX_THEME_BYTES, 'ملف أداة الذكاء الاصطناعي');
+          apkCheckInfo = inspectThemeZip_(fileBytes); apkCheckInfo.kind = 'ai-zip'; fileName = incomingName;
+        } else if (/\.pdf$/.test(aiName)) {
+          fileBytes = decodeBase64File_(incomingBase64, MAX_PDF_BYTES, 'ملف أداة الذكاء الاصطناعي');
+          apkCheckInfo = inspectPdf_(fileBytes); apkCheckInfo.kind = 'ai-pdf'; fileName = incomingName;
+        } else if (/\.(jpe?g|png|webp)$/.test(aiName)) {
+          fileBytes = decodeBase64File_(incomingBase64, MAX_WALLPAPER_BYTES, 'ملف أداة الذكاء الاصطناعي');
+          apkCheckInfo = inspectImage_(fileBytes); apkCheckInfo.kind = 'ai-image'; fileName = incomingName;
+        } else {
+          throw new Error('ملف أداة الذكاء الاصطناعي لازم يكون APK أو ZIP أو PDF أو صورة JPG/PNG/WEBP.');
+        }
+        apkCheckInfo.aiCategory = aiCategory;
+      } else if (isWallpaper) {
         fileBytes = decodeBase64File_(incomingBase64, MAX_WALLPAPER_BYTES, 'صورة الخلفية');
         apkCheckInfo = inspectImage_(fileBytes);
         fileName = /\.(jpe?g|png|webp)$/i.test(String(incomingName || '')) ? incomingName : name + '.' + apkCheckInfo.format;
@@ -952,7 +1409,7 @@ function doPost(e) {
         fileName = /\.apk$/i.test(String(incomingName || '')) ? incomingName : name + '.apk';
       }
     } else if (!existing) {
-      throw new Error(isWallpaper ? 'ارفع صورة الخلفية من جهازك.' : isTheme ? 'ارفع ملف الثيم ZIP من جهازك.' : isBook ? 'ارفع ملف PDF من جهازك.' : 'ارفع ملف APK من جهازك.');
+      throw new Error(isAi ? 'ارفع ملف أداة الذكاء الاصطناعي من جهازك.' : isWallpaper ? 'ارفع صورة الخلفية من جهازك.' : isTheme ? 'ارفع ملف الثيم ZIP من جهازك.' : isBook ? 'ارفع ملف PDF من جهازك.' : 'ارفع ملف APK من جهازك.');
     } else if (existing.type !== type) {
       throw new Error('غيّرت نوع العمل، فارفع ملفاً بصيغة النوع الجديد.');
     }
@@ -966,7 +1423,7 @@ function doPost(e) {
     }
     if (fileBytes) {
       const saved = saveDriveBytes_(fileBytes, fileName,
-        isWallpaper ? 'image/' + (apkCheckInfo.format === 'jpg' ? 'jpeg' : apkCheckInfo.format) : isTheme ? 'application/zip' : isBook ? 'application/pdf' : 'application/vnd.android.package-archive');
+        isAi ? (apkCheckInfo.kind === 'ai-zip' ? 'application/zip' : apkCheckInfo.kind === 'ai-pdf' ? 'application/pdf' : apkCheckInfo.kind === 'ai-image' ? 'image/' + (apkCheckInfo.format === 'jpg' ? 'jpeg' : apkCheckInfo.format) : 'application/vnd.android.package-archive') : isWallpaper ? 'image/' + (apkCheckInfo.format === 'jpg' ? 'jpeg' : apkCheckInfo.format) : isTheme ? 'application/zip' : isBook ? 'application/pdf' : 'application/vnd.android.package-archive');
       driveFileId = saved.id;
       downloadUrl = 'https://drive.google.com/uc?id=' + saved.id + '&export=download';
       size = (saved.size / 1024 / 1024).toFixed(1) + ' MB';
@@ -981,10 +1438,15 @@ function doPost(e) {
     const now = new Date().toISOString();
     const row = [
       existing ? existing.id : Utilities.getUuid(), name, type, category, description,
-      version, size, price, isWallpaper ? 'صورة' : isTheme ? 'ZIP' : isBook ? 'PDF' : 'Android', downloadUrl, driveFileId, iconUrl, iconFileId,
+      version, size, price, isAi ? 'ذكاء اصطناعي' : isWallpaper ? 'صورة' : isTheme ? 'ZIP' : isBook ? 'PDF' : 'Android', downloadUrl, driveFileId, iconUrl, iconFileId,
       existing ? JSON.stringify(existing.screenshots || []) : '[]',
-      false, existing ? existing.featured : false, existing ? existing.downloads : 0,
-      existing ? existing.createdAt : now, now, user.email, apkCheck
+      // تعديل المطور لعمله يرجعه للمراجعة؛ تعديل من لديه editApps/manageApps يبقي حالة النشر.
+      existing && (hasPermission_(user, 'editApps') || hasPermission_(user, 'manageApps'))
+        ? existing.published : false,
+      existing ? existing.featured : false, existing ? existing.downloads : 0,
+      existing ? existing.createdAt : now, now,
+      existing ? existing.ownerEmail : user.email, apkCheck,
+      existing ? existing.views : 0
     ];
     const lock = LockService.getScriptLock();
     lock.waitLock(30000);
@@ -993,8 +1455,8 @@ function doPost(e) {
       else sheet.appendRow(row);
     } finally { lock.releaseLock(); }
     try {
-      MailApp.sendEmail(ADMIN_EMAIL, (isWallpaper ? 'خلفية جديدة' : isTheme ? 'ثيم جديد' : isBook ? 'كتاب جديد' : 'تطبيق جديد') + ' بانتظار المراجعة في متجر التميز',
-        'المطور ' + user.name + ' (' + user.email + ') رفع «' + name + '» إصدار ' + version +
+      MailApp.sendEmail(ADMIN_EMAIL, (isAi ? 'أداة ذكاء اصطناعي جديدة (' + aiCategory + ')' : isWallpaper ? 'خلفية جديدة' : isTheme ? 'ثيم جديد' : isBook ? 'كتاب جديد' : 'تطبيق جديد') + ' بانتظار المراجعة في متجر التميز',
+        'المستخدم ' + user.name + ' (' + user.email + ') رفع/عدّل «' + name + '» إصدار ' + version +
         '. العمل غير منشور، راجعه وانشره من لوحة التحكم إن وافقت.' +
         (apkCheckInfo
           ? '\n\nفحص ' + (isBook ? 'PDF' : 'APK') + ': نجح الفحص البنيوي. الحجم ' + apkCheckInfo.sizeBytes +
@@ -1002,11 +1464,14 @@ function doPost(e) {
             '، تاريخ الفحص ' + apkCheckInfo.checkedAt + '.'
           : ''));
     } catch (err) { /* إشعار الأدمن اختياري */ }
-    return jsonOutput_({ ok: true, id: row[0], published: false,
+    return jsonOutput_({ ok: true, id: row[0],
+      published: row[APP_HEADERS.indexOf('published')],
       apkCheck: apkCheckInfo,
-      message: apkCheckInfo
-        ? 'نجح فحص الملف، ووصل ' + (isWallpaper ? 'خلفيتك' : isTheme ? 'ثيمك' : isBook ? 'كتابك' : 'تطبيقك') + ' وبانتظار مراجعة صاحب المتجر قبل النشر.'
-        : 'وصل عملك وبانتظار مراجعة صاحب المتجر قبل النشر.' });
+      message: row[APP_HEADERS.indexOf('published')]
+        ? 'تم حفظ تعديلك وبقي العمل منشوراً كما هو.'
+        : apkCheckInfo
+          ? 'نجح فحص الملف، ووصلت ' + (isAi ? 'أداة الذكاء الاصطناعي حقتك' : isWallpaper ? 'خلفيتك' : isTheme ? 'ثيمك' : isBook ? 'كتابك' : 'تطبيقك') + ' وبانتظار مراجعة صاحب المتجر قبل النشر.'
+          : 'وصل عملك وبانتظار مراجعة صاحب المتجر قبل النشر.' });
   } catch (err) {
     return jsonOutput_({ error: err && err.message ? err.message : 'تعذّر رفع العمل.' });
   }
