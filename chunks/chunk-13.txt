@@ -1,0 +1,150 @@
+  appIds = appIds.map(function (id) { return String(id || '').trim(); })
+    .filter(function (id, idx, arr) { return published[id] && arr.indexOf(id) === idx; })
+    .slice(0, 10);
+  const appId = published[String(params.appId || '').trim()]
+    ? String(params.appId).trim() : (appIds[0] || '');
+  if (kind === 'قائمة' && !appIds.length) {
+    throw new Error('اختر تطبيقاً واحداً على الأقل لقائمتك من أعمال المتجر.');
+  }
+  const moderation = !!readSettings_().master.communityModeration;
+  const status = moderation ? 'pending' : 'approved';
+  const now = new Date().toISOString();
+  const id = Utilities.getUuid();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getSheet_('Posts', POST_HEADERS, true).appendRow([
+      id, user.id, user.name, kind, title, body, appId,
+      JSON.stringify(appIds), status, now, now
+    ]);
+  } finally { lock.releaseLock(); }
+  logActivity_('post', user.id, user.name, 'منشور ' + kind + ': ' + title);
+  return { ok: true, id: id, status: status,
+    message: status === 'pending'
+      ? 'وصل منشورك وهو بانتظار مراجعة المشرف قبل الظهور.'
+      : 'تم نشر منشورك في المجتمع.' };
+}
+function listPostComments(params) {
+  const postId = String(params.postId || '').trim().slice(0, 100);
+  if (!postId) throw new Error('معرّف المنشور مفقود.');
+  const sheet = getSheet_('PostComments', POST_COMMENT_HEADERS, false);
+  const comments = [];
+  if (sheet) {
+    const badgeByUser = {};
+    try {
+      const urows = getUsersSheet_().getDataRange().getValues();
+      for (let u = 1; u < urows.length; u++) {
+        badgeByUser[String(urows[u][0])] = publicBadges_(urows[u][9]);
+      }
+    } catch (e) { /* الأوسمة اختيارية */ }
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][1]) !== postId) continue;
+      if (String(rows[i][5] || 'approved') !== 'approved') continue;
+      comments.push({ id: String(rows[i][0]), userId: String(rows[i][2] || ''),
+        name: String(rows[i][3] || 'عضو'),
+        badges: badgeByUser[String(rows[i][2])] || [],
+        body: String(rows[i][4] || ''), createdAt: cellText_(rows[i][6]) });
+    }
+  }
+  return { ok: true, comments: comments.slice(-100) };
+}
+function commentPost(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  if (!hasPermission_(user, 'commentRate')) {
+    throw new Error('صلاحية التعليق غير مفعّلة لحسابك.');
+  }
+  const postId = String(params.postId || '').trim().slice(0, 100);
+  const body = cleanMessage_(params.body, 1000);
+  if (!postId) throw new Error('معرّف المنشور مفقود.');
+  if (!body) throw new Error('اكتب تعليقك.');
+  const psheet = getSheet_('Posts', POST_HEADERS, false);
+  let found = false;
+  if (psheet) {
+    const prows = psheet.getDataRange().getValues();
+    for (let i = 1; i < prows.length; i++) {
+      if (String(prows[i][0]) === postId && String(prows[i][8] || 'approved') === 'approved') {
+        found = true; break;
+      }
+    }
+  }
+  if (!found) throw new Error('المنشور غير متاح.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    getSheet_('PostComments', POST_COMMENT_HEADERS, true).appendRow([
+      Utilities.getUuid(), postId, user.id, user.name, body,
+      'approved', new Date().toISOString()
+    ]);
+  } finally { lock.releaseLock(); }
+  logActivity_('postComment', user.id, user.name, 'تعليق في المجتمع');
+  return listPostComments({ postId: postId });
+}
+function followUser(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const targetId = String(params.targetUserId || params.memberId || '').trim().slice(0, 100);
+  if (!targetId) throw new Error('اختر العضو أولاً.');
+  if (targetId === user.id) throw new Error('ما تقدر تتابع نفسك.');
+  const target = findUserById_(targetId);
+  if (!target) throw new Error('العضو غير موجود.');
+  const follow = !(params.follow === false || String(params.follow).toLowerCase() === 'false');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getSheet_('Follows', FOLLOW_HEADERS, true);
+    const rows = sheet.getDataRange().getValues();
+    let rowIndex = -1;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][1]) === user.id && String(rows[i][2]) === targetId) { rowIndex = i + 1; break; }
+    }
+    if (follow && rowIndex === -1) {
+      sheet.appendRow([Utilities.getUuid(), user.id, targetId, new Date().toISOString()]);
+    } else if (!follow && rowIndex !== -1) {
+      sheet.deleteRow(rowIndex);
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true, targetUserId: targetId, following: follow,
+    message: follow ? 'بقيت تتابع ' + target.name + '.' : 'ألغيت متابعة ' + target.name + '.' };
+}
+function reportContent(params) {
+  const user = requireUser_(params.userId, params.sessionToken);
+  const targetType = ['app', 'post', 'comment', 'postComment']
+    .indexOf(String(params.targetType || '')) !== -1 ? String(params.targetType) : '';
+  const targetId = String(params.targetId || '').trim().slice(0, 100);
+  const reason = cleanMessage_(params.reason, 500);
+  if (!targetType || !targetId) throw new Error('المحتوى المُبلَّغ عنه غير محدد.');
+  if (!reason) throw new Error('اكتب سبب البلاغ.');
+  const id = createReport_(user, targetType, targetId,
+    cleanText_(params.targetTitle, 160), reason);
+  return { ok: true, reportId: id, message: 'وصل بلاغك للمشرفين. شكراً لتنبيهك.' };
+}
+function moderatePost(params) {
+  const user = requireModerator_(params);
+  const postId = String(params.postId || '').trim().slice(0, 100);
+  const status = ['approved', 'pending', 'hidden']
+    .indexOf(String(params.status || '')) !== -1 ? String(params.status) : '';
+  if (!postId || !status) throw new Error('حدد المنشور والإجراء.');
+  const sheet = getSheet_('Posts', POST_HEADERS, false);
+  if (!sheet) throw new Error('ما في منشورات بعد.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === postId) {
+        sheet.getRange(i + 1, POST_HEADERS.indexOf('status') + 1).setValue(status);
+        sheet.getRange(i + 1, POST_HEADERS.indexOf('updatedAt') + 1).setValue(new Date().toISOString());
+        logChange_(user, 'إشراف منشور: ' + status, String(rows[i][4] || postId));
+        return { ok: true, postId: postId, status: status,
+          message: status === 'approved' ? 'تمت الموافقة على المنشور ونشره.'
+            : status === 'hidden' ? 'أُخفي المنشور.' : 'أُعيد المنشور للمراجعة.' };
+      }
+    }
+    throw new Error('المنشور غير موجود.');
+  } finally { lock.releaseLock(); }
+}
+function moderateComment(params) {
+  const user = requireModerator_(params);
+  const commentId = String(params.commentId || '').trim().slice(0, 100);
+  const hide = !(params.hide === false || String(params.hide).toLowerCase() === 'false');
+  if (!commentId) throw new Error('حدد التعليق.');
