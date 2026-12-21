@@ -97,7 +97,7 @@
     <div class="topbar">
       <strong id="miniName">متجر التميز</strong>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="theme" href="login.html" id="authBtn" style="text-decoration:none;display:inline-block">تسجيل الدخول</a>
+        <a class="theme" href="login.html?v=3" id="authBtn" style="text-decoration:none;display:inline-block">تسجيل الدخول</a>
         <button class="theme" onclick="toggleTheme()" id="themeBtn">الوضع الداكن</button>
       </div>
     </div>
@@ -111,6 +111,7 @@
 
 <main class="wrap">
   <section class="toolbar">
+    <a href="login.html?v=3" style="display:block;text-align:center;background:linear-gradient(135deg,#047857,#10b981);color:#fff;text-decoration:none;font-weight:800;font-size:18px;padding:14px;border-radius:16px;margin-bottom:12px;box-shadow:0 10px 22px rgba(4,120,87,.28)">تسجيل الدخول / إنشاء حساب</a>
     <div class="searchrow">
       <input id="search" placeholder="ابحث عن تطبيق أو لعبة…" oninput="render()">
       <select id="sort" onchange="render()">
