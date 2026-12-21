@@ -441,6 +441,8 @@ header,main,footer{position:relative;z-index:1}
     </div>
 
     <div class="feat-row">
+      <a class="feat-btn" id="masterLink" href="master.html" style="display:none">🎛️ مركز تحكم المدير</a>
+      <a class="feat-btn" id="builderLink" href="builder.html" style="display:none">🧱 لوحة البناء</a>
       <button type="button" class="feat-btn" id="voiceBtn" onclick="startVoiceSearch()">🎤 بحث صوتي</button>
       <button type="button" class="feat-btn" onclick="document.getElementById('imageInput').click()">📷 بحث بالصورة</button>
       <input type="file" id="imageInput" accept="image/*" style="display:none" onchange="handleImageSearch(this)">
@@ -449,8 +451,6 @@ header,main,footer{position:relative;z-index:1}
       <a class="feat-btn" href="security.html">🛡️ مركز الأمان</a>
       <a class="feat-btn" href="dev.html">👨‍💻 صفحة المطور</a>
       <a class="feat-btn" href="community.html">👥 المجتمع الداخلي</a>
-      <a class="feat-btn" id="masterLink" href="master.html" style="display:none">🎛️ مركز تحكم المدير</a>
-      <a class="feat-btn" id="builderLink" href="builder.html" style="display:none">🧱 لوحة البناء</a>
     </div>
     <div id="voiceMsg" class="meta" role="status"></div>
     <div id="imageResults"></div>
