@@ -315,9 +315,11 @@ function openDetails(id) {
     + '<div class="fact"><b>' + esc(a.platform || 'Android') + '</b><span>المنصة</span></div>'
     + '<div class="fact"><b>' + esc(a.downloads || 0) + '</b><span>التحميلات</span></div>'
     + '</div>' + shots
+    + '<div id="reviewsBox" style="margin:16px 0"><h3>التقييم والتعليقات</h3><p class="meta">جاري تحميل التقييمات…</p></div>'
     + '<button class="download full" ' + (a.hasDownload ? '' : 'disabled') + ' onclick="downloadApp(\'' + esc(a.id) + '\')">'
     + (a.hasDownload ? 'تحميل الآن' : 'رابط التحميل قريباً') + '</button>';
   $('modal').classList.add('open');
+  loadReviews(a.id);
 }
 function closeModal() { $('modal').classList.remove('open'); }
 
@@ -423,6 +425,65 @@ async function submitAuth() {
   } catch (e) { $('authSubmit').disabled = false; toast('تعذّر تسجيل الدخول.'); }
 }
 updateAuthBtn();
+
+var selectedRating = 0;
+function starsHtml(rating) {
+  var out = '';
+  for (var i = 1; i <= 5; i++) out += '<span style="color:' + (i <= rating ? '#f59e0b' : '#cbd5e1') + ';font-size:20px">★</span>';
+  return out;
+}
+function loadReviews(appId) {
+  selectedRating = 0;
+  jsonp({action:'reviews', appId:appId}, function(r){ renderReviews(appId, r); },
+    function(){ var b=$('reviewsBox'); if(b) b.innerHTML='<h3>التقييم والتعليقات</h3><p class="meta">تعذّر تحميل التقييمات.</p>'; });
+}
+function renderReviews(appId, r) {
+  var box = $('reviewsBox'); if (!box) return;
+  var user = null;
+  try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
+  var html = '<h3>التقييم والتعليقات</h3>';
+  html += '<p>' + starsHtml(Math.round(r.average || 0)) + ' <b>' + esc(r.average || 0) + '</b> <span class="meta">(' + esc(r.count || 0) + ' تقييم)</span></p>';
+  if (user) {
+    html += '<div style="background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0">'
+      + '<b>قيّم وعلّق باسم ' + esc(user.name) + '</b>'
+      + '<div id="starPicker" style="margin:8px 0"></div>'
+      + '<input id="reviewComment" placeholder="اكتب تعليقك…" maxlength="500">'
+      + '<button class="download full" style="margin-top:10px" onclick="submitReview(\'' + esc(appId) + '\')">نشر التقييم والتعليق</button></div>';
+  } else {
+    html += '<p class="meta"><a href="login.html?v=3" style="color:var(--accent);font-weight:800">سجل دخولك</a> عشان تقيّم وتعلّق. بريدك ما حيظهر للزوار.</p>';
+  }
+  if ((r.reviews || []).length) {
+    html += r.reviews.map(function(rev){
+      return '<div style="border-top:1px solid var(--line);padding:12px 0"><b>' + esc(rev.name) + '</b> '
+        + starsHtml(rev.rating || 0)
+        + (rev.comment ? '<p style="margin:6px 0;line-height:1.9">' + esc(rev.comment) + '</p>' : '')
+        + '<span class="meta">' + esc(String(rev.createdAt || '').slice(0,10)) + '</span></div>';
+    }).join('');
+  } else {
+    html += '<p class="meta">لا توجد تعليقات بعد. كن أول من يقيّم.</p>';
+  }
+  box.innerHTML = html;
+  renderStarPicker();
+}
+function renderStarPicker() {
+  var el = $('starPicker'); if (!el) return;
+  var html = '';
+  for (var i = 1; i <= 5; i++) {
+    html += '<button type="button" onclick="selectedRating=' + i + ';renderStarPicker()" '
+      + 'style="background:none;border:0;font-size:32px;padding:2px;color:' + (i <= selectedRating ? '#f59e0b' : '#cbd5e1') + '">★</button>';
+  }
+  el.innerHTML = html;
+}
+function submitReview(appId) {
+  var user = null;
+  try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
+  if (!user) { window.location.href = 'login.html?v=3'; return; }
+  var comment = ($('reviewComment') || {}).value || '';
+  if (!selectedRating && !comment.trim()) { toast('اختر نجوماً أو اكتب تعليقاً.'); return; }
+  jsonp({action:'review', appId:appId, userId:user.id, rating:selectedRating, comment:comment.trim()},
+    function(r){ toast('تم نشر تقييمك. شكراً ليك.'); renderReviews(appId, r); },
+    function(err){ toast(err && err.message ? err.message : 'تعذّر نشر التقييم.'); });
+}
 </script>
 </body>
 </html>
