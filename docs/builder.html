@@ -98,6 +98,8 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 <section class="card">
 <h2 id="blockFormTitle">➕ إضافة كتلة جديدة</h2>
 <p class="meta">الكتلة بتظهر في الموقع والصفحة البتختارهم، وبتقدر توقفها أو تحذفها في أي وقت.</p>
+<p class="meta" style="border:1px solid #d97706;border-radius:14px;padding:10px 14px">⚠️ تنبيه: كود HTML/CSS كبير أو خاطئ ممكن يخرب شكل المتجر. جرّب المعاينة أولاً، ولو خرب أي حاجة اضغط زر «إيقاف كل الكتل» تحت ويرجع المتجر لشكله الأصلي طوالي.</p>
+<div class="actions"><button type="button" class="btn danger" onclick="disableAllBlocks()">🛑 إيقاف كل الكتل بسرعة</button></div>
 <input type="hidden" id="blockId">
 <div class="grid2">
 <div><label for="blockTitle">عنوان الكتلة (ليك إنت بس)</label><input id="blockTitle" maxlength="100" placeholder="مثال: إعلان العرض"></div>
@@ -109,6 +111,8 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 <option value="image">صورة</option>
 <option value="banner">بنر بصورة ونص</option>
 <option value="link">رابط</option>
+<option value="iframe">🖼️ إطار — صفحة داخل المتجر بحجم الشاشة</option>
+<option value="bgstyle">🎨 ستايل / تغيير الخلفية</option>
 </select></div>
 <div><label for="blockLocation">موقع الكود</label>
 <select id="blockLocation" onchange="syncBlockLocation()">
@@ -159,6 +163,39 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 <div><label for="blockLinkColor">لون الرابط (اختياري)</label><input id="blockLinkColor" type="color" value="#047857"></div>
 <label class="check"><input type="checkbox" id="blockLinkUseColor"> استخدام اللون المختار</label>
 </div>
+</div>
+<div id="iframeBox" style="display:none">
+<div class="grid2">
+<div><label for="blockFrameUrl">رابط الإطار https</label><input id="blockFrameUrl" dir="ltr" placeholder="https://…"></div>
+<div><label for="blockFrameTitle">عنوان الإطار (اختياري)</label><input id="blockFrameTitle" maxlength="120"></div>
+<div><label for="blockFrameWidth">العرض</label><input id="blockFrameWidth" type="number" value="100"></div>
+<div><label for="blockFrameWidthUnit">وحدة العرض</label><select id="blockFrameWidthUnit"><option value="%">% من الشاشة</option><option value="vw">vw من عرض الشاشة</option><option value="px">بكسل</option></select></div>
+<div><label for="blockFrameHeight">الارتفاع</label><input id="blockFrameHeight" type="number" value="70"></div>
+<div><label for="blockFrameHeightUnit">وحدة الارتفاع</label><select id="blockFrameHeightUnit"><option value="vh">vh من طول الشاشة</option><option value="px">بكسل</option><option value="%">%</option></select></div>
+<div><label for="blockFrameBorder">سمك الحدود (بكسل)</label><input id="blockFrameBorder" type="number" value="0" min="0" max="10"></div>
+<div><label for="blockFrameRadius">استدارة الزوايا</label><input id="blockFrameRadius" type="number" value="18" min="0" max="60"></div>
+<label class="check"><input type="checkbox" id="blockFrameFull"> ملء الشاشة كاملة</label>
+</div>
+</div>
+<div id="bgBox" style="display:none">
+<div class="grid2">
+<div><label for="blockBgMode">نوع الخلفية</label><select id="blockBgMode" onchange="syncBgMode()"><option value="color">لون</option><option value="gradient">تدرج لوني</option><option value="image">صورة</option></select></div>
+<div><label for="blockBgColor">اللون الأساسي</label><input id="blockBgColor" type="color" value="#047857"></div>
+<div id="bgColor2Wrap" style="display:none"><label for="blockBgColor2">اللون الثاني للتدرج</label><input id="blockBgColor2" type="color" value="#065f46"></div>
+<div id="bgAngleWrap" style="display:none"><label for="blockBgAngle">زاوية التدرج</label><input id="blockBgAngle" type="number" value="135" min="0" max="360"></div>
+</div>
+<div id="bgImageWrap" style="display:none">
+<label for="blockBgFile">ارفع صورة خلفية من جهازك (لحدي 2MB)</label>
+<input type="file" id="blockBgFile" accept="image/jpeg,image/png,image/webp">
+<label for="blockBgUrl">أو رابط صورة https</label>
+<input id="blockBgUrl" type="url" dir="ltr" placeholder="https://…">
+<div class="grid2">
+<div><label for="blockBgSize">حجم الخلفية</label><select id="blockBgSize"><option value="cover">cover — تغطي كاملاً</option><option value="contain">contain — تظهر كاملة</option><option value="auto">auto — حجمها الطبيعي</option></select></div>
+<div><label for="blockBgRepeat">التكرار</label><select id="blockBgRepeat"><option value="no-repeat">بدون تكرار</option><option value="repeat">تكرار</option><option value="repeat-x">تكرار أفقي</option><option value="repeat-y">تكرار عمودي</option></select></div>
+<div><label for="blockBgPosition">موضع الخلفية</label><select id="blockBgPosition"><option value="center">الوسط</option><option value="top">فوق</option><option value="bottom">تحت</option><option value="left">شمال</option><option value="right">يمين</option></select></div>
+</div>
+</div>
+<p class="meta">الخلفية بتتطبق على الموقع البتختارو: body للصفحة كلها، header للترويسة، footer للتذييل، أو عنصر يدوي.</p>
 </div>
 <div class="grid2">
 <div><label for="blockOrder">الترتيب (الأصغر أولاً)</label><input id="blockOrder" type="number" value="0"></div>
@@ -360,7 +397,7 @@ function readImageFile(input){
     r.readAsDataURL(f);
   });
 }
-['blockImageFile','pageImageFile','bannerFile'].forEach(setupResize);
+['blockImageFile','pageImageFile','bannerFile','blockBgFile'].forEach(setupResize);
 var DATA=null;
 var STORE_PAGES=[['all','كل صفحات المتجر'],['index.html','الصفحة الرئيسية'],['app.html','صفحة تفاصيل العمل'],
 ['ai.html','مركز الذكاء الاصطناعي'],['community.html','المجتمع الداخلي'],['security.html','مركز الأمان'],
@@ -404,14 +441,26 @@ function fillTargets(){
 }
 function syncBlockKind(){
   var kind=$('blockKind').value,isImg=kind==='image'||kind==='banner';
-  $('codeBox').style.display=(isImg||kind==='link')?'none':'block';
+  $('codeBox').style.display=(isImg||kind==='link'||kind==='iframe'||kind==='bgstyle')?'none':'block';
   $('imageBox').style.display=isImg?'block':'none';
   $('linkBox').style.display=kind==='link'?'block':'none';
+  $('iframeBox').style.display=kind==='iframe'?'block':'none';
+  $('bgBox').style.display=kind==='bgstyle'?'block':'none';
   $('blockCodeLabel').textContent=kind==='css'?'كود CSS / الستايل':kind==='js'?'كود JavaScript':'كود HTML';
   $('blockCode').placeholder=kind==='css'?'.hero{color:#047857}':kind==='js'?"console.log('مرحباً');":'<div>…</div>';
 }
 function syncBlockLocation(){
   $('manualBox').style.display=$('blockLocation').value==='manual'?'block':'none';
+}
+function syncBgMode(){
+  var m=$('blockBgMode').value;
+  $('bgColor2Wrap').style.display=m==='gradient'?'block':'none';
+  $('bgAngleWrap').style.display=m==='gradient'?'block':'none';
+  $('bgImageWrap').style.display=m==='image'?'block':'none';
+}
+function disableAllBlocks(){
+  if(!confirm('توقف كل كتل البناء فوراً ويرجع المتجر لشكله الأصلي؟'))return;
+  postBuilder({action:'builderDisableAll'},null);
 }
 function blockMeta(b){
   try{return JSON.parse(b.code||'{}');}catch(e){return {};}
@@ -419,7 +468,7 @@ function blockMeta(b){
 function renderBlocks(){
   var list=DATA.blocks||[];
   $('blocksList').innerHTML=list.length?list.map(function(b,i){
-    var kindName={html:'HTML',css:'CSS',js:'JavaScript',image:'صورة',banner:'بنر',link:'رابط'}[b.kind]||b.kind;
+    var kindName={html:'HTML',css:'CSS',js:'JavaScript',image:'صورة',banner:'بنر',link:'رابط',iframe:'إطار',bgstyle:'ستايل/خلفية'}[b.kind]||b.kind;
     var locName={header:'header',footer:'footer',body:'body',manual:'يدوي: '+b.selector}[b.location]||b.location;
     return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(b.title)+'</span>'+
       '<span class="pill">'+esc(kindName)+'</span><span class="pill">'+esc(locName)+'</span>'+
@@ -454,6 +503,21 @@ function editBlock(i){
     if(m.color){$('blockLinkColor').value=m.color;$('blockLinkUseColor').checked=true;}
     else $('blockLinkUseColor').checked=false;
     $('blockCode').value='';
+  }else if(b.kind==='iframe'){
+    var m=blockMeta(b);
+    $('blockFrameUrl').value=m.url||'';$('blockFrameTitle').value=m.title||'';
+    $('blockFrameWidth').value=m.width||100;$('blockFrameWidthUnit').value=m.widthUnit||'%';
+    $('blockFrameHeight').value=m.height||70;$('blockFrameHeightUnit').value=m.heightUnit||'vh';
+    $('blockFrameBorder').value=m.border||0;$('blockFrameRadius').value=m.radius||18;
+    $('blockFrameFull').checked=!!m.fullscreen;$('blockCode').value='';
+  }else if(b.kind==='bgstyle'){
+    var m=blockMeta(b);
+    $('blockBgMode').value=m.mode||'color';
+    if(m.color)$('blockBgColor').value=m.color;
+    if(m.color2)$('blockBgColor2').value=m.color2;
+    $('blockBgAngle').value=m.angle||135;$('blockBgUrl').value=m.image||'';
+    $('blockBgSize').value=m.size||'cover';$('blockBgRepeat').value=m.repeat||'no-repeat';
+    $('blockBgPosition').value=m.position||'center';$('blockCode').value='';syncBgMode();
   }else{
     $('blockCode').value=b.code||'';
   }
@@ -483,6 +547,19 @@ function collectBlock(image){
       target:$('blockLinkTarget').value,style:$('blockLinkStyle').value,
       color:$('blockLinkUseColor').checked?$('blockLinkColor').value:''});
   }
+  if(kind==='iframe'){
+    code=JSON.stringify({url:$('blockFrameUrl').value.trim(),title:$('blockFrameTitle').value,
+      fullscreen:$('blockFrameFull').checked,width:Number($('blockFrameWidth').value)||100,
+      widthUnit:$('blockFrameWidthUnit').value,height:Number($('blockFrameHeight').value)||70,
+      heightUnit:$('blockFrameHeightUnit').value,border:Number($('blockFrameBorder').value)||0,
+      radius:Number($('blockFrameRadius').value)||0});
+  }
+  if(kind==='bgstyle'){
+    code=JSON.stringify({mode:$('blockBgMode').value,color:$('blockBgColor').value,
+      color2:$('blockBgColor2').value,angle:Number($('blockBgAngle').value)||135,
+      image:$('blockBgUrl').value.trim(),size:$('blockBgSize').value,
+      repeat:$('blockBgRepeat').value,position:$('blockBgPosition').value});
+  }
   var p={action:'builderSaveBlock',id:$('blockId').value,title:$('blockTitle').value,
     kind:kind,code:code,location:$('blockLocation').value,targetPage:$('blockTarget').value,
     selector:$('blockSelector').value,position:$('blockPosition').value,
@@ -501,7 +578,14 @@ function saveBlock(){
   if($('blockLocation').value==='manual'&&!$('blockSelector').value.trim()){
     showMsg('اكتب معرّف أو محدد العنصر للموقع اليدوي.',false);return;
   }
-  readImageFile($('blockImageFile')).then(function(image){
+  if(kind==='iframe'&&!/^https:\/\//i.test($('blockFrameUrl').value.trim())){
+    showMsg('رابط الإطار لازم يكون https.',false);return;
+  }
+  if(kind==='bgstyle'&&$('blockBgMode').value==='image'&&
+     !($('blockBgFile').files&&$('blockBgFile').files[0])&&!$('blockBgUrl').value.trim()){
+    showMsg('ارفع صورة خلفية أو حط رابطها https.',false);return;
+  }
+  readImageFile(kind==='bgstyle'?$('blockBgFile'):$('blockImageFile')).then(function(image){
     if((kind==='image'||kind==='banner')&&!image&&!$('blockImageUrl').value.trim()){
       showMsg('ارفع صورة أو حط رابط صورة https.',false);return;
     }
@@ -545,6 +629,27 @@ function previewBlock(){
       ?'display:inline-block;padding:12px 26px;border-radius:999px;font-weight:800;text-decoration:none;color:#fff;background:'+(col||'#047857')
       :'font-weight:800;text-decoration:underline'+(col?';color:'+col:'');
     box.innerHTML='<a href="'+esc(lu)+'" target="'+$('blockLinkTarget').value+'" rel="noopener" style="'+st+'">'+esc(lt)+'</a>';
+    return;
+  }
+  if(kind==='iframe'){
+    var fu=$('blockFrameUrl').value.trim();
+    if(!/^https:\/\//i.test(fu)){box.innerHTML='<p class="meta">اكتب رابط إطار https أولاً.</p>';return;}
+    var fw=$('blockFrameFull').checked?'100%':($('blockFrameWidth').value||100)+$('blockFrameWidthUnit').value;
+    var fh=$('blockFrameFull').checked?'100dvh':($('blockFrameHeight').value||70)+$('blockFrameHeightUnit').value;
+    box.innerHTML='<iframe src="'+esc(fu)+'" sandbox="allow-scripts allow-popups allow-forms" style="display:block;width:'+fw+';height:'+fh+';max-width:100%;border:'+($('blockFrameBorder').value||0)+'px solid rgba(127,127,127,.35);border-radius:'+($('blockFrameRadius').value||0)+'px;background:#fff"></iframe>';
+    return;
+  }
+  if(kind==='bgstyle'){
+    var mode=$('blockBgMode').value,bg='';
+    if(mode==='gradient')bg='background-image:linear-gradient('+($('blockBgAngle').value||135)+'deg,'+$('blockBgColor').value+','+$('blockBgColor2').value+')';
+    else if(mode==='image'){
+      var bf=$('blockBgFile').files&&$('blockBgFile').files[0];
+      var bsrc=$('blockBgUrl').value.trim();
+      if(bf){var br=new FileReader();br.onload=function(){box.innerHTML='<div style="min-height:180px;border-radius:18px;background-image:url('+br.result+');background-size:'+$('blockBgSize').value+';background-repeat:'+$('blockBgRepeat').value+';background-position:'+$('blockBgPosition').value+'"></div>';};br.readAsDataURL(bf);return;}
+      if(!bsrc){box.innerHTML='<p class="meta">ارفع صورة خلفية أو حط رابطها أولاً.</p>';return;}
+      bg='background-image:url(&quot;'+esc(bsrc)+'&quot;);background-size:'+$('blockBgSize').value+';background-repeat:'+$('blockBgRepeat').value+';background-position:'+$('blockBgPosition').value;
+    }else bg='background-color:'+$('blockBgColor').value;
+    box.innerHTML='<div style="min-height:180px;border-radius:18px;'+bg+'"></div><p class="meta">معاينة الخلفية — بتتطبق على الموقع المختار بعد الحفظ.</p>';
     return;
   }
   if(kind==='image'||kind==='banner'){
