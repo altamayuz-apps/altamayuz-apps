@@ -248,13 +248,26 @@ async function sha256(text){
   }
   return out;
 }
+var PERMISSION_LABELS={
+  manageApps:'إدارة التطبيقات',manageUsers:'إدارة الأعضاء',editApps:'تعديل أي تطبيق',
+  reviewApps:'مراجعة ونشر التطبيقات',uploadOwn:'رفع أعماله الخاصة',commentRate:'التعليق والتقييم'
+};
 function roleLabel(u){
-  if(u.role==='admin')return 'أدمن (صاحب المتجر)';
-  if(u.role==='developer'&&u.devStatus==='approved')return 'مطور معتمد';
-  return 'عضو';
+  if(u.roleLabel)return u.roleLabel;
+  return ({super_admin:'سوبر أدمن (صاحب المتجر)',admin:'أدمن',editor:'محرر',reviewer:'مراجع',
+    developer:'مطور',user:'عضو',member:'عضو'})[u.role]||'عضو';
+}
+function permissionsHtml(u){
+  if(!u.permissions||typeof u.permissions!=='object'){
+    return 'سجل خروجك ودخولك من جديد عشان تظهر صلاحياتك المحدثة.';
+  }
+  var granted=Object.keys(PERMISSION_LABELS).filter(function(k){return u.permissions[k]===true;});
+  if(!granted.length)return 'لا توجد صلاحيات مفعّلة حالياً.';
+  return granted.map(function(k){return '✓ '+PERMISSION_LABELS[k];}).join('، ');
 }
 function devLabel(u){
-  if(u.role==='admin')return 'صاحب المتجر';
+  if(u.role==='super_admin')return 'صاحب المتجر';
+  if(u.role==='super_admin')return 'المدير العام';if(u.role==='admin')return 'أدمن المتجر';
   if(u.devStatus==='approved')return 'مطور معتمد، تقدر ترفع أعمالك';
   if(u.devStatus==='pending')return 'طلبك قيد المراجعة';
   if(u.devStatus==='rejected')return 'الطلب السابق لم يُقبل، تقدر تقدم من جديد';
@@ -273,6 +286,7 @@ function render(){
      '<div class="info-row"><b>الاسم</b><span>'+esc(u.name)+badgesHtml(u.badges)+'</span></div>'
     +'<div class="info-row"><b>البريد الإلكتروني</b><span>'+esc(u.email||'')+'</span></div>'
     +'<div class="info-row"><b>الدور</b><span>'+esc(roleLabel(u))+'</span></div>'
+    +'<div class="info-row"><b>صلاحياتي</b><span>'+esc(permissionsHtml(u))+'</span></div>'
     +'<div class="info-row"><b>صلاحية المطور</b><span>'+esc(devLabel(u))+'</span></div>'
     +'<div class="info-row"><b>الأوسمة</b><span>'+((u.badges&&u.badges.length)?u.badges.map(function(b){return esc(b.icon)+' '+esc(b.name);}).join('، '):'لا توجد أوسمة بعد')+'</span></div>'
     +'<p class="meta">البريد ما بيتغير من هنا، وهو وسيلة دخولك واستلام رسائل المتجر.</p>';

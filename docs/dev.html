@@ -165,6 +165,16 @@ button{font:inherit;cursor:pointer}
   html[data-theme="dark"] .badge.pub,html[data-theme="dark"] .badge.dev{color:#4ade80!important}
   .btn{border:1.5px solid var(--accent)!important;color:var(--accent)!important;background:transparent!important}
   .msg{border-radius:16px!important;font-weight:700}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .stat-box{border:1px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center;
+    background:rgba(16,185,129,.06)}
+  .stat-box b{display:block;font-size:24px;line-height:1.4;color:var(--accent)}
+  .stat-box span{color:var(--muted);font-weight:700;font-size:13px}
+  .check-state{font-weight:800}
+  .check-state.passed{color:var(--accent)}
+  .check-state.pending{color:var(--gold)}
+  .analytics-app{align-items:flex-start}
+  @media(max-width:560px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -201,6 +211,24 @@ button{font:inherit;cursor:pointer}
     <h1>أعمالي</h1>
     <div id="myApps"><p class="meta">جاري التحميل…</p></div>
   </section>
+  <section class="card" id="analyticsCard" style="display:none">
+    <h1>تحليلات أعمالي</h1>
+    <p class="meta">أرقام أعمالك في المتجر: التحميلات والمشاهدات والتقييمات والتعليقات، وحالة الفحص البنيوي لكل عمل.</p>
+    <div id="analyticsBox"><p class="meta">جاري تحميل التحليلات…</p></div>
+  </section>
+
+  <section class="card" id="notifyCard" style="display:none">
+    <h1>إشعار تحديث للمستخدمين</h1>
+    <p class="meta">أرسل إشعاراً للمستخدمين عن تحديث عمل من أعمالك. اكتب شنو الجديد باختصار ووضوح.</p>
+    <label for="notifyApp">العمل</label>
+    <select id="notifyApp"></select>
+    <label for="notifyTitle">عنوان الإشعار</label>
+    <input id="notifyTitle" maxlength="80" placeholder="مثال: تحديث جديد متاح">
+    <label for="notifyMessage">نص الإشعار *</label>
+    <textarea id="notifyMessage" rows="4" maxlength="500" placeholder="اكتب شنو الجديد في التحديث…"></textarea>
+    <button class="download" id="notifySubmit" type="button" onclick="sendDevNotify()">إرسال الإشعار</button>
+    <div id="notifyMsg" class="msg"></div>
+  </section>
 </main>
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
@@ -226,7 +254,11 @@ function loadMyApps(){
     $('gate').innerHTML='<h1>مرحباً يا '+esc(u.name)+'</h1><p class="meta">إنت مطور معتمد في متجر التميز.</p>';
     $('uploadCard').style.display='block';
     $('listCard').style.display='block';
+    $('analyticsCard').style.display='block';
+    $('notifyCard').style.display='block';
     renderMyApps();
+    renderNotifyOptions();
+    loadDevStats();
   },function(err){
     $('gate').innerHTML='<h1>صفحة المطورين</h1><p class="meta">'+esc(err.message||'هذه الصفحة للمطورين المعتمدين فقط.')+'</p>'
       +'<p class="meta"><a href="login.html?v=3" style="color:#047857;font-weight:800">تسجيل الدخول</a> أو قدّم لصلاحية مطور من صفحة المتجر.</p>';
@@ -241,6 +273,146 @@ function renderMyApps(){
       +'<button class="btn" type="button" onclick="editApp('+i+')">تعديل</button></div>';
   }).join('');
 }
+function fmtNum(v){var n=Number(v)||0;return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function fmtRating(v){var n=Number(v)||0;return n?n.toFixed(1):'0';}
+function fmtDate(v){var s=String(v||'');return s?s.slice(0,10):'—';}
+function statVal(v){return (v==null||v==='')?null:(Number(v)||0);}
+function statText(v){var n=statVal(v);return n==null?'—':fmtNum(n);}
+function parseCheck(a){
+  var info={checked:false,kind:'',checkedAt:''};
+  var raw=a&&a.apkCheck;
+  if(raw){
+    try{
+      var o=typeof raw==='string'?JSON.parse(raw):raw;
+      if(o&&typeof o==='object'){
+        if(o.status==='passed'||o.checked===true)info.checked=true;
+        info.kind=o.kind||'';info.checkedAt=o.checkedAt||'';
+      }
+    }catch(e){}
+  }
+  if(a){
+    if(typeof a.checked==='boolean')info.checked=a.checked;
+    else if(a.checked==='true'||a.checked==='TRUE'||a.checked==='passed'||a.checked===1)info.checked=true;
+    if(a.checkKind)info.kind=a.checkKind;
+    if(a.checkedAt)info.checkedAt=a.checkedAt;
+  }
+  return info;
+}
+function checkKindLabel(kind){
+  var k=String(kind||'').trim().toLowerCase();
+  var map={apk:'فحص بنيوي لحزمة APK',pdf:'فحص بنيوي لملف PDF',wallpaper:'فحص بنيوي لصورة الخلفية',
+    image:'فحص بنيوي للصورة',theme:'فحص بنيوي لملف ZIP (ثيم)',zip:'فحص بنيوي لملف ZIP'};
+  if(map[k])return map[k];
+  return k?String(kind):'';
+}
+function reviewsOf(a){
+  if(!a)return null;
+  if(a.reviewsCount!=null)return a.reviewsCount;
+  if(a.commentsCount!=null)return a.commentsCount;
+  if(a.reviewCount!=null)return a.reviewCount;
+  return null;
+}
+function loadDevStats(){
+  var u=user();if(!u)return;
+  jsonp({action:'devStats',userId:u.id,sessionToken:u.sessionToken||''},function(r){
+    var list=(r&&(r.apps||r.stats||r.works))||[];
+    renderAnalytics(list,r&&(r.totals||r.summary));
+  },function(){
+    if(myApps.length)renderAnalytics(myApps,null);
+    else $('analyticsBox').innerHTML='<p class="meta">التحليلات غير متاحة حالياً. جرّب تحديث الصفحة بعد شوية.</p>';
+  });
+}
+function renderAnalytics(list,totals){
+  list=list||[];
+  if(!list.length){
+    $('analyticsBox').innerHTML='<p class="meta">ما عندك أعمال بعد، فما في أرقام تتعرض. ارفع أول عمل وحتظهر تحليلاته هنا.</p>';
+    return;
+  }
+  function sumField(getter){
+    var seen=false,total=0;
+    list.forEach(function(a){var v=statVal(getter(a));if(v!=null){seen=true;total+=v;}});
+    return seen?total:null;
+  }
+  var tDownloads=totals?statVal(totals.downloads!=null?totals.downloads:totals.totalDownloads):null;
+  var tViews=totals?statVal(totals.views!=null?totals.views:totals.totalViews):null;
+  var tRatingCount=totals?statVal(totals.ratingCount!=null?totals.ratingCount:totals.totalRatingCount):null;
+  var tReviews=totals?statVal(totals.reviewsCount!=null?totals.reviewsCount:totals.totalReviewsCount):null;
+  if(tDownloads==null)tDownloads=sumField(function(a){return a.downloads;});
+  if(tViews==null)tViews=sumField(function(a){return a.views;});
+  if(tRatingCount==null)tRatingCount=sumField(function(a){return a.ratingCount;});
+  if(tReviews==null)tReviews=sumField(reviewsOf);
+  var avg=null;
+  if(totals&&statVal(totals.ratingAverage)!=null)avg=Number(totals.ratingAverage);
+  else{
+    var weighted=0,weights=0;
+    list.forEach(function(a){
+      var c=statVal(a.ratingCount),r=statVal(a.ratingAverage);
+      if(c&&r!=null){weighted+=r*c;weights+=c;}
+    });
+    if(weights)avg=weighted/weights;
+  }
+  var h='<div class="stat-grid">'
+    +'<div class="stat-box"><b>'+statText(tDownloads)+'</b><span>إجمالي التحميلات</span></div>'
+    +'<div class="stat-box"><b>'+statText(tViews)+'</b><span>إجمالي المشاهدات</span></div>'
+    +'<div class="stat-box"><b>'+(avg==null?'—':'★ '+fmtRating(avg))+'</b><span>متوسط التقييم</span></div>'
+    +'<div class="stat-box"><b>'+statText(tRatingCount)+'</b><span>عدد التقييمات</span></div>'
+    +'<div class="stat-box"><b>'+statText(tReviews)+'</b><span>عدد التعليقات</span></div>'
+    +'<div class="stat-box"><b>'+fmtNum(list.length)+'</b><span>عدد الأعمال</span></div>'
+    +'</div>';
+  h+=list.map(function(a){
+    var chk=parseCheck(a);
+    var kind=checkKindLabel(chk.kind);
+    return '<div class="app analytics-app">'+(a.iconUrl?'<img src="'+esc(a.iconUrl)+'" alt="" loading="lazy" decoding="async">':'')
+      +'<div style="flex:1"><b>'+esc(a.name)+'</b> <span class="badge wait">'+esc(a.type==='كتاب'?'كتاب إلكتروني (PDF)':a.type==='خلفية'?'خلفية Wallpaper':a.type==='ثيم'?'ثيم Theme':(a.type||'تطبيق'))+'</span>'
+      +(a.published!=null?' <span class="badge '+(a.published?'pub':'wait')+'">'+(a.published?'منشور':'بانتظار مراجعة صاحب المتجر')+'</span>':'')
+      +'<div class="meta">التحميلات: <b>'+statText(a.downloads)+'</b> · المشاهدات: <b>'+statText(a.views)+'</b>'
+      +' · التقييم: <b>'+(Number(a.ratingCount)>0?'★ '+fmtRating(a.ratingAverage)+' ('+fmtNum(a.ratingCount)+' تقييم)':'لا تقييمات بعد')+'</b>'
+      +' · التعليقات: <b>'+statText(reviewsOf(a))+'</b></div>'
+      +'<div class="meta">الفحص: <span class="check-state '+(chk.checked?'passed':'pending')+'">'+(chk.checked?'اجتاز الفحص البنيوي':'لم يخضع للفحص بعد')+'</span>'
+      +(kind?' · '+esc(kind):'')+(chk.checkedAt?' · '+esc(fmtDate(chk.checkedAt)):'')
+      +' · الإصدار '+esc(a.version||'—')+(a.updatedAt?' · آخر تحديث '+esc(fmtDate(a.updatedAt)):'')+'</div>'
+      +'</div></div>';
+  }).join('');
+  $('analyticsBox').innerHTML=h;
+}
+function renderNotifyOptions(){
+  var sel=$('notifyApp');if(!sel)return;
+  if(!myApps.length){
+    sel.innerHTML='<option value="">ما عندك أعمال بعد</option>';
+    sel.disabled=true;$('notifySubmit').disabled=true;
+    return;
+  }
+  sel.disabled=false;$('notifySubmit').disabled=false;
+  sel.innerHTML=myApps.map(function(a){
+    return '<option value="'+esc(a.id)+'">'+esc(a.name)+(a.published?'':' (غير منشور بعد)')+'</option>';
+  }).join('');
+}
+function showNotifyMsg(text,ok){
+  var m=$('notifyMsg');m.textContent=text;m.className='msg '+(ok?'ok':'err');
+}
+function sendDevNotify(){
+  var u=user();if(!u)return;
+  var appId=$('notifyApp').value;
+  var title=$('notifyTitle').value.trim();
+  var message=$('notifyMessage').value.trim();
+  if(!appId){showNotifyMsg('اختر العمل أولاً.');return;}
+  if(!message){showNotifyMsg('اكتب نص الإشعار.');return;}
+  $('notifySubmit').disabled=true;
+  showNotifyMsg('جاري إرسال الإشعار…',true);
+  jsonp({action:'devNotify',userId:u.id,sessionToken:u.sessionToken||'',
+      appId:appId,id:appId,title:title,message:message,text:message},
+    function(r){
+      $('notifySubmit').disabled=false;
+      showNotifyMsg((r&&r.message)||'تم إرسال إشعار التحديث للمستخدمين.',true);
+      $('notifyTitle').value='';$('notifyMessage').value='';
+    },
+    function(e){
+      $('notifySubmit').disabled=false;
+      showNotifyMsg(e.message||'تعذّر إرسال الإشعار. جرّب تاني.');
+    });
+}
+
+
 function editApp(i){
   var a=myApps[i];if(!a)return;
   $('appId').value=a.id;$('name').value=a.name||'';

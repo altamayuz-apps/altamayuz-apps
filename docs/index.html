@@ -257,6 +257,48 @@ function badgesHtml(badges){
   @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}
     html{scroll-behavior:auto}}
 
+
+  /* ===== ميزات إضافية: مساعد/مقارنة/مفضلة/إشعارات ===== */
+  .feat-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .feat-btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;
+    padding:9px 15px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;
+    align-items:center;gap:6px;min-height:44px;transition:.2s;position:relative}
+  .feat-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .feat-btn.listening{background:#e11d48;color:#fff;border-color:#e11d48}
+  .notif-badge{background:#e11d48;color:#fff;border-radius:999px;min-width:22px;height:22px;padding:0 6px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+  .assistant{margin-top:14px;border:1.5px dashed var(--accent);border-radius:20px;padding:14px;
+    background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(245,158,11,.07))}
+  .assistant h3{margin:0 0 4px;font-size:17px}
+  .assistant .row{display:flex;gap:9px;margin-top:10px;flex-wrap:wrap}
+  .assistant .row input{flex:1;min-width:200px}
+  .assistant .row button{padding:12px 22px}
+  .mini-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+  .mini-btn{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:13px;
+    padding:9px;font:inherit;font-weight:800;cursor:pointer;transition:.2s;min-height:42px}
+  .mini-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .mini-btn.on{background:rgba(245,158,11,.16);border-color:var(--gold);color:var(--gold)}
+  .mini-btn.cmp-on{background:rgba(16,185,129,.15);border-color:var(--accent);color:var(--accent)}
+  .panel{background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(16px) saturate(1.4);
+    -webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:var(--shadow);border-radius:var(--radius);
+    padding:18px;margin-top:18px;animation:rise .5s both}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .panel-head h2{margin:0;font-size:20px}
+  .cmp-wrap{overflow-x:auto;margin-top:12px;-webkit-overflow-scrolling:touch}
+  table.cmp{border-collapse:collapse;min-width:100%;font-size:14px}
+  table.cmp th,table.cmp td{border:1px solid var(--line);padding:10px 12px;text-align:center;min-width:130px}
+  table.cmp th:first-child,table.cmp td:first-child{text-align:right;font-weight:800;color:var(--muted);
+    position:sticky;right:0;background:var(--card);min-width:110px}
+  table.cmp .icon,table.cmp .fallback{width:52px;height:52px;border-radius:15px!important;margin:0 auto 6px}
+  .notif-item{border-top:1px solid var(--line);padding:12px 2px;line-height:1.9}
+  .notif-item:first-of-type{border-top:0}
+  .notif-item .when{color:var(--muted);font-size:12px;font-weight:700}
+  .suggest-list{display:grid;gap:9px;margin-top:12px}
+  .suggest-item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:10px 12px}
+  .suggest-item .icon,.suggest-item .fallback{width:52px;height:52px;border-radius:15px!important}
+  .suggest-item .grow{flex:1;min-width:0}
+  .suggest-item a.details{padding:9px 16px;min-height:42px}
   .member-badges{display:inline-flex;gap:4px;vertical-align:middle;margin-inline-start:6px}
   .member-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:13px;line-height:1;background:color-mix(in srgb,var(--badge-color,#047857) 14%,transparent);border:1px solid color-mix(in srgb,var(--badge-color,#047857) 45%,transparent);cursor:help}
 </style>
@@ -289,7 +331,29 @@ function badgesHtml(badges){
         <option value="newest">الأحدث</option>
         <option value="downloads">الأكثر تحميلاً</option>
         <option value="name">الاسم</option>
+        <option value="rating">الأعلى تقييماً</option>
+        <option value="views">الأكثر مشاهدة</option>
       </select>
+    </div>
+
+    <div class="feat-row">
+      <button type="button" class="feat-btn" id="voiceBtn" onclick="startVoiceSearch()">🎤 بحث صوتي</button>
+      <button type="button" class="feat-btn" onclick="document.getElementById('imageInput').click()">📷 بحث بالصورة</button>
+      <input type="file" id="imageInput" accept="image/*" style="display:none" onchange="handleImageSearch(this)">
+      <button type="button" class="feat-btn" onclick="toggleNotifications()">🔔 الإشعارات <span class="notif-badge" id="notifBadge" style="display:none">0</span></button>
+      <a class="feat-btn" href="security.html">🛡️ مركز الأمان</a>
+      <a class="feat-btn" href="dev.html">👨‍💻 صفحة المطور</a>
+    </div>
+    <div id="voiceMsg" class="meta" role="status"></div>
+    <div id="imageResults"></div>
+    <div class="assistant">
+      <h3>🤖 مساعد المتجر</h3>
+      <div class="meta">اكتب حاجتك بكلماتك، وحيقترح ليك من كتالوج المتجر الحقيقي. دي اقتراحات من الكتالوج، ما إجابات عامة.</div>
+      <div class="row">
+        <input id="assistantInput" placeholder="مثال: عايز تطبيق إنجليزي للصف السادس مجاني…" onkeydown="if(event.key==='Enter')askAssistant()">
+        <button type="button" class="download" onclick="askAssistant()">اقترح لي</button>
+      </div>
+      <div id="assistantResults"></div>
     </div>
     <div class="tabs" id="typeTabs">
       <button class="tab active" data-type="الكل" onclick="setType('الكل',this)">الكل</button>
@@ -298,10 +362,13 @@ function badgesHtml(badges){
       <button class="tab" data-type="كتاب" onclick="setType('كتاب',this)">الكتب</button>
       <button class="tab" data-type="خلفية" onclick="setType('خلفية',this)">الخلفيات</button>
       <button class="tab" data-type="ثيم" onclick="setType('ثيم',this)">الثيمات</button>
+      <button class="tab" data-type="محفوظة" onclick="setType('محفوظة',this)">❤️ المحفوظة</button>
     </div>
     <div class="chips" id="categoryChips"></div>
   </section>
 
+  <div id="notifPanel"></div>
+  <div id="comparePanel"></div>
   <div id="premiumSections"></div>
   <div id="notice" class="notice">جاري تحميل التطبيقات…</div>
   <section class="grid" id="grid"></section>
@@ -311,6 +378,7 @@ function badgesHtml(badges){
   <div class="wrap">
     <strong id="footerName">متجر التميز</strong>
     <div id="contact"></div>
+    <div><a href="security.html">🛡️ مركز الأمان</a><a href="dev.html">👨‍💻 صفحة المطور</a><a href="login.html?v=3">تسجيل الدخول</a></div>
   </div>
 </footer>
 
@@ -462,7 +530,8 @@ function setCategoryByIndex(index) {
 function visibleApps() {
   var q = ($('search').value || '').trim().toLowerCase();
   var apps = state.apps.filter(function (a) {
-    if (state.type !== 'الكل' && a.type !== state.type) return false;
+    if (state.type === 'محفوظة' && !isFav(a.id)) return false;
+    else if (state.type !== 'الكل' && state.type !== 'محفوظة' && a.type !== state.type) return false;
     if (state.category !== 'الكل' && a.category !== state.category) return false;
     if (q && (a.name + ' ' + a.category + ' ' + a.description).toLowerCase().indexOf(q) === -1) return false;
     return true;
@@ -472,6 +541,8 @@ function visibleApps() {
     if (a.featured !== b.featured) return a.featured ? -1 : 1;
     if (sort === 'downloads') return (b.downloads || 0) - (a.downloads || 0);
     if (sort === 'name') return String(a.name).localeCompare(String(b.name), 'ar');
+    if (sort === 'rating') return (b.ratingAverage || 0) - (a.ratingAverage || 0);
+    if (sort === 'views') return (b.views || 0) - (a.views || 0);
     return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
   });
   return apps;
@@ -488,7 +559,9 @@ function render() {
   $('notice').style.display = apps.length ? 'none' : 'block';
   if (!apps.length) {
     $('notice').innerHTML = (state.apps.length
-      ? 'لا توجد نتائج مطابقة لبحثك. جرّب كلمة أو تصنيفاً آخر.'
+      ? (state.type === 'محفوظة' && !favIds().length
+          ? 'ما حفظت حاجة لسه. اضغط «🤍 حفظ لاحقاً» على أي بطاقة وحتلقاها هنا، حتى لو إنت زائر.'
+          : 'لا توجد نتائج مطابقة لبحثك. جرّب كلمة أو تصنيفاً آخر.')
       : 'لا توجد أعمال منشورة بعد. تابعنا، أول عمل جاي قريباً.');
   }
   $('grid').innerHTML = apps.map(function (a) {
@@ -502,18 +575,19 @@ function render() {
       + '</div></div></div>'
       + '<p class="desc">' + esc(a.description || 'لا يوجد وصف بعد.') + '</p>'
       + '<div class="meta">الإصدار ' + esc(a.version || '—') + ' · ' + esc(a.size || '—')
-      + ' · ' + esc(a.type==='كتاب'?'PDF':a.type==='خلفية'?'صورة':a.type==='ثيم'?'ZIP':(a.platform || 'Android')) + '<br>التحميلات: ' + esc(a.downloads || 0) + '</div>'
+      + ' · ' + esc(a.type==='كتاب'?'PDF':a.type==='خلفية'?'صورة':a.type==='ثيم'?'ZIP':(a.platform || 'Android')) + '<br>التحميلات: ' + esc(a.downloads || 0) + statsLine(a) + '</div>'
       + '<div class="spacer"></div><div class="buttons">'
       + '<button class="download" ' + (a.hasDownload ? '' : 'disabled') + ' onclick="downloadApp(\'' + esc(a.id) + '\')">'
       + (a.hasDownload ? (a.type==='كتاب'?'تنزيل الكتاب':a.type==='خلفية'?'تنزيل الخلفية':a.type==='ثيم'?'تنزيل الثيم':'تحميل') : 'قريباً') + '</button>'
-      + '<a class="details" style="text-decoration:none;text-align:center;display:block" href="app.html?id=' + encodeURIComponent(a.id) + '">التفاصيل</a>'
-      + '</div></article>';
+      + '<a class="details" style="text-decoration:none;text-align:center;display:block" onclick="recordInterestById(\'' + esc(a.id) + '\')" href="app.html?id=' + encodeURIComponent(a.id) + '">التفاصيل</a>'
+      + '</div>' + miniActions(a) + '</article>';
   }).join('');
 }
 
 function openDetails(id) {
   var a = state.apps.filter(function (x) { return x.id === id; })[0];
   if (!a) return;
+  recordInterest(a);
   var shots = (a.screenshots || []).length
     ? '<h3>لقطات الشاشة</h3><div class="shots">' + a.screenshots.map(function (url) {
         return '<img src="' + esc(url) + '" alt="صورة العمل" loading="lazy" decoding="async" onclick="openLightbox(this.src)">';
@@ -545,6 +619,7 @@ function openDetails(id) {
 function closeModal() { $('modal').classList.remove('open'); }
 
 function downloadApp(id) {
+  recordInterestById(id);
   var win = window.open('', '_blank');
   if (win) win.document.write('<p style="font-family:sans-serif;text-align:center;padding:40px">جاري تجهيز التحميل…</p>');
   jsonp({action:'download', id:id}, function (r) {
@@ -655,7 +730,7 @@ async function submitAuth() {
       $('authSubmit').disabled = false;
       localStorage.setItem('altamayuz-user', JSON.stringify(r.user));
       updateAuthBtn(); renderDevBox(); renderMsgBox(); closeAuth();
-      if (r.user.role === 'admin') {
+      if ((r.user.role === 'admin' || r.user.role === 'super_admin')) {
         toast('مرحباً يا أدمن، جاري فتح لوحة التحكم…');
         setTimeout(function(){ window.location.href = ADMIN_URL; }, 600);
       } else if (authMode === 'register') {
@@ -761,7 +836,7 @@ function renderDevBox(){
   var user=currentUser();
   var style='display:block;text-align:center;text-decoration:none;font-weight:800;font-size:17px;padding:13px;border-radius:16px;border:2px solid var(--accent);color:var(--accent);background:var(--card)';
   if(!user){
-    box.innerHTML='<a href="login.html?v=3" style="'+style+'">قدّم لصلاحية مطور</a>';
+    box.innerHTML='';
   }else if(user.role==='developer'&&user.devStatus==='approved'){
     box.innerHTML='<a href="dev.html" style="'+style+'">رفع تطبيقاتي</a>';
   }else if(user.devStatus==='pending'){
@@ -797,8 +872,8 @@ function renderMsgBox(){
   var user=currentUser();
   var style='display:block;text-align:center;text-decoration:none;font-weight:800;font-size:17px;padding:13px;border-radius:16px;border:2px solid var(--accent);color:var(--accent);background:var(--card)';
   if(!user){
-    box.innerHTML='<a href="login.html?v=3" style="'+style+'">راسل صاحب المتجر</a>';
-  }else if(user.role==='admin'){
+    box.innerHTML='';
+  }else if((user.role==='admin'||user.role==='super_admin')){
     box.innerHTML='<a href="messages.html" style="'+style+'">رسائل الأعضاء</a>';
   }else{
     box.innerHTML='<button type="button" onclick="openMsg()" style="'+style+';width:100%;cursor:pointer">راسل صاحب المتجر</button>';
@@ -842,12 +917,13 @@ function premiumCard(a,i){
     +(isNewApp(a)?'<span class="pill new">NEW</span>':'')
     +'</div></div></div>'
     +'<p class="desc">'+esc(a.description||'لا يوجد وصف بعد.')+'</p>'
-    +'<div class="meta">'+esc(a.size||'—')+' · التحميلات: '+esc(a.downloads||0)+'</div>'
+    +'<div class="meta">'+esc(a.size||'—')+' · التحميلات: '+esc(a.downloads||0)+statsLine(a)
+    +(a.updatedAt?'<br>آخر تحديث: '+esc(String(a.updatedAt).slice(0,10)):'')+'</div>'
     +'<div class="spacer"></div><div class="buttons">'
     +'<button class="download" '+(a.hasDownload?'':'disabled')+' onclick="downloadApp(\''+esc(a.id)+'\')">'
     +(a.hasDownload?(a.type==='كتاب'?'تنزيل الكتاب':a.type==='خلفية'?'تنزيل الخلفية':a.type==='ثيم'?'تنزيل الثيم':'تحميل'):'قريباً')+'</button>'
-    +'<a class="details" style="text-decoration:none" href="app.html?id='+encodeURIComponent(a.id)+'">التفاصيل</a>'
-    +'</div></article>';
+    +'<a class="details" style="text-decoration:none" onclick="recordInterestById(\''+esc(a.id)+'\')" href="app.html?id='+encodeURIComponent(a.id)+'">التفاصيل</a>'
+    +'</div>'+miniActions(a)+'</article>';
 }
 function railSection(title,sub,apps){
   if(!apps.length)return '';
@@ -864,24 +940,32 @@ function renderPremium(){
   var featured=apps.filter(function(a){return a.featured;});
   var newest=apps.slice().sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''));});
   var spot=featured[0]||byDownloads[0];
+  var byUpdated=apps.slice().sort(function(a,b){
+    return String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||''));});
+  var favApps=apps.filter(function(a){return isFav(a.id);});
+  var hasInterests=Object.keys(loadInterests().categories).length>0;
   var recommended=apps.filter(function(a){return !spot||a.id!==spot.id;})
-    .sort(function(a,b){return ((b.featured?1:0)-(a.featured?1:0))||((b.downloads||0)-(a.downloads||0));});
+    .sort(function(a,b){return personalScore(b)-personalScore(a);});
   var html='';
   if(spot){
     html+='<section class="psec"><div class="spotlight"><span class="kicker">✦ '+(spot.type==='كتاب'?'كتاب اليوم':spot.type==='خلفية'?'خلفية اليوم':spot.type==='ثيم'?'ثيم اليوم':'تطبيق اليوم')+'</span>'
       +'<div class="row">'+iconHtml(spot)+'<div style="flex:1;min-width:220px"><h2>'+esc(spot.name)+'</h2>'
       +'<p>'+esc(spot.description||'لا يوجد وصف بعد.')+'</p>'
       +'<div class="meta" style="margin-top:8px">'+esc(spot.category||'')+' · '+esc(spot.size||'—')
-      +' · التحميلات: '+esc(spot.downloads||0)+' · '+esc(isFree(spot.price)?'مجاني':spot.price)+'</div></div></div>'
+      +' · التحميلات: '+esc(spot.downloads||0)+statsLine(spot)+' · '+esc(isFree(spot.price)?'مجاني':spot.price)+'</div></div></div>'
       +'<div class="actions"><button class="download" '+(spot.hasDownload?'':'disabled')
       +' onclick="downloadApp(\''+esc(spot.id)+'\')">'+(spot.hasDownload?(spot.type==='كتاب'?'تنزيل الكتاب':spot.type==='خلفية'?'تنزيل الخلفية':spot.type==='ثيم'?'تنزيل الثيم':'تحميل الآن'):'قريباً')+'</button>'
-      +'<a class="details" style="text-decoration:none" href="app.html?id='+encodeURIComponent(spot.id)+'">التفاصيل</a></div>'
+      +'<a class="details" style="text-decoration:none" onclick="recordInterestById(\''+esc(spot.id)+'\')" href="app.html?id='+encodeURIComponent(spot.id)+'">التفاصيل</a>'
+      +'<button type="button" class="details" onclick="toggleCompare(\''+esc(spot.id)+'\')">'+(inCompare(spot.id)?'✓ في المقارنة':'⚖️ قارن')+'</button>'
+      +'<button type="button" class="details" onclick="toggleFav(\''+esc(spot.id)+'\')">'+(isFav(spot.id)?'❤️ محفوظة':'🤍 حفظ لاحقاً')+'</button></div>'
       +'</div></section>';
   }
   html+=railSection('اختيارات المحرر','أعمال مميزة مختارة لك',featured);
+  html+=railSection('مركز التحديثات','الأحدث تحديثاً في المتجر',byUpdated.slice(0,10));
+  if(favApps.length)html+=railSection('❤️ المحفوظة لاحقاً','حاجات حفظتها على جهازك',favApps);
   html+=railSection('الأكثر تحميلاً','الأعلى إقبالاً من الزوار',byDownloads.slice(0,10));
   html+=railSection('أحدث الإصدارات','وصلت حديثاً إلى المتجر',newest.slice(0,10));
-  html+=railSection('مقترحة لك','قد تعجبك أيضاً',recommended.slice(0,10));
+  html+=railSection('مقترحة لك',hasInterests?'بناءً على تصنيفات شاهدتها أو حمّلتها على جهازك':'قد تعجبك أيضاً',recommended.slice(0,10));
   box.innerHTML=html;
 }
 function navGo(type,btn){
@@ -912,6 +996,369 @@ document.addEventListener('pointerdown',function(e){
   ink.style.right=(r.right-e.clientX-d/2)+'px';ink.style.top=(e.clientY-r.top-d/2)+'px';
   t.appendChild(ink);setTimeout(function(){ink.remove();},600);
 });
+
+/* ===== ميزات إضافية: حفظ/مقارنة/اهتمامات/مساعد/صوت/صورة/إشعارات ===== */
+function lsGet(key, fallback) {
+  try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+  catch (e) { return fallback; }
+}
+function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+function statsLine(a) {
+  var out = '';
+  if (a.views) out += ' · 👁 ' + esc(a.views);
+  if (a.ratingAverage) out += ' · ★ ' + esc(a.ratingAverage) + (a.ratingCount ? ' (' + esc(a.ratingCount) + ')' : '');
+  return out;
+}
+function appById(id) { return state.apps.filter(function (x) { return x.id === id; })[0]; }
+
+/* --- قائمة لاحقاً / المفضلة (localStorage، للزائر والعضو) --- */
+function favIds() { var f = lsGet('altamayuz-favorites', []); return Array.isArray(f) ? f : []; }
+function isFav(id) { return favIds().indexOf(id) !== -1; }
+function toggleFav(id) {
+  var f = favIds(), i = f.indexOf(id);
+  if (i === -1) { f.push(id); toast('اتحفظت في «المحفوظة لاحقاً» على جهازك.'); }
+  else { f.splice(i, 1); toast('اتشالت من المحفوظة.'); }
+  lsSet('altamayuz-favorites', f);
+  render();
+}
+function miniActions(a) {
+  return '<div class="mini-actions">'
+    + '<button type="button" class="mini-btn' + (inCompare(a.id) ? ' cmp-on' : '') + '" onclick="toggleCompare(\'' + esc(a.id) + '\')">'
+    + (inCompare(a.id) ? '✓ في المقارنة' : '⚖️ قارن') + '</button>'
+    + '<button type="button" class="mini-btn' + (isFav(a.id) ? ' on' : '') + '" onclick="toggleFav(\'' + esc(a.id) + '\')">'
+    + (isFav(a.id) ? '❤️ محفوظة' : '🤍 حفظ لاحقاً') + '</button></div>';
+}
+
+/* --- سجل الاهتمامات المحلي + اقتراحات شخصية --- */
+function loadInterests() {
+  var v = lsGet('altamayuz-interests', null);
+  if (!v || typeof v !== 'object') v = { categories: {}, types: {} };
+  if (!v.categories) v.categories = {};
+  if (!v.types) v.types = {};
+  return v;
+}
+function recordInterest(a) {
+  if (!a) return;
+  var v = loadInterests();
+  if (a.category) v.categories[a.category] = (v.categories[a.category] || 0) + 1;
+  if (a.type) v.types[a.type] = (v.types[a.type] || 0) + 1;
+  lsSet('altamayuz-interests', v);
+}
+function recordInterestById(id) { recordInterest(appById(id)); }
+function personalScore(a) {
+  var v = loadInterests();
+  return (v.categories[a.category] || 0) * 3 + (v.types[a.type] || 0) * 2
+    + (a.featured ? 1 : 0) + Math.min((a.downloads || 0) / 100, 2)
+    + (a.ratingAverage || 0) * 0.4;
+}
+
+/* --- المقارنة --- */
+var compareIds = [];
+function inCompare(id) { return compareIds.indexOf(id) !== -1; }
+function toggleCompare(id) {
+  var i = compareIds.indexOf(id);
+  if (i === -1) {
+    if (compareIds.length >= 4) { toast('المقارنة لحد 4 أعمال. شيل واحد أول.'); return; }
+    compareIds.push(id);
+    toast(compareIds.length < 2 ? 'اختر عملاً تاني عشان تظهر المقارنة.' : 'اتضافت للمقارنة تحت.');
+  } else compareIds.splice(i, 1);
+  renderCompare();
+  render();
+  if (compareIds.length >= 2) {
+    var p = $('comparePanel');
+    if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+function clearCompare() { compareIds = []; renderCompare(); render(); }
+function renderCompare() {
+  var box = $('comparePanel'); if (!box) return;
+  var apps = compareIds.map(appById).filter(Boolean);
+  if (!apps.length) { box.innerHTML = ''; return; }
+  var rows = [
+    ['النوع', function (a) { return a.type || 'تطبيق'; }],
+    ['التصنيف', function (a) { return a.category || '—'; }],
+    ['السعر', function (a) { return isFree(a.price) ? 'مجاني' : a.price; }],
+    ['الإصدار', function (a) { return a.version || '—'; }],
+    ['الحجم', function (a) { return a.size || '—'; }],
+    ['التحميلات', function (a) { return a.downloads || 0; }],
+    ['المشاهدات', function (a) { return a.views || '—'; }],
+    ['التقييم', function (a) {
+      return a.ratingAverage ? ('★ ' + a.ratingAverage + (a.ratingCount ? ' (' + a.ratingCount + ' تقييم)' : '')) : 'لا تقييم بعد';
+    }],
+    ['آخر تحديث', function (a) { return String(a.updatedAt || a.createdAt || '—').slice(0, 10); }]
+  ];
+  var html = '<section class="panel"><div class="panel-head"><h2>⚖️ مقارنة الأعمال</h2>'
+    + '<button type="button" class="feat-btn" onclick="clearCompare()">مسح المقارنة</button></div>';
+  if (apps.length < 2) {
+    html += '<p class="meta">اخترت عملاً واحداً. اضغط «قارن» على بطاقة تانية عشان يظهر جدول المقارنة.</p>';
+  }
+  html += '<div class="cmp-wrap"><table class="cmp"><tr><th></th>' + apps.map(function (a) {
+    return '<th>' + iconHtml(a) + '<div>' + esc(a.name) + '</div>'
+      + '<button type="button" class="mini-btn" style="margin-top:7px" onclick="toggleCompare(\'' + esc(a.id) + '\')">إزالة</button>'
+      + '<div style="margin-top:6px"><a class="details" style="text-decoration:none;padding:8px 14px;min-height:40px" onclick="recordInterestById(\'' + esc(a.id) + '\')" href="app.html?id=' + encodeURIComponent(a.id) + '">التفاصيل</a></div></th>';
+  }).join('') + '</tr>';
+  rows.forEach(function (r) {
+    html += '<tr><td>' + r[0] + '</td>' + apps.map(function (a) {
+      return '<td>' + esc(r[1](a)) + '</td>';
+    }).join('') + '</tr>';
+  });
+  html += '</table></div></section>';
+  box.innerHTML = html;
+}
+
+/* --- مساعد المتجر: اقتراح من الكتالوج الحقيقي --- */
+function normAr(t) {
+  return String(t || '').toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
+}
+var ASSIST_SYN = {
+  'لعبه': 'لعبة', 'العاب': 'لعبة', 'لعب': 'لعبة',
+  'كتاب': 'كتاب', 'كتب': 'كتاب', 'قراءه': 'كتاب',
+  'خلفيه': 'خلفية', 'خلفيات': 'خلفية', 'صور': 'خلفية', 'صوره': 'خلفية',
+  'ثيم': 'ثيم', 'ثيمات': 'ثيم', 'تطبيق': 'تطبيق', 'تطبيقات': 'تطبيق'
+};
+var ASSIST_STOP = ['عايز', 'عاوز', 'داير', 'ابحث', 'عن', 'في', 'من', 'لي', 'عندي', 'ممكن', 'شنو', 'فيه', 'عندكم', 'ال', 'و', 'او', 'احسن', 'افضل'];
+function suggestItemHtml(a, note) {
+  return '<div class="suggest-item">' + iconHtml(a)
+    + '<div class="grow"><b>' + esc(a.name) + '</b><div class="meta">'
+    + esc(a.type || 'تطبيق') + (a.category ? ' · ' + esc(a.category) : '')
+    + ' · ' + esc(isFree(a.price) ? 'مجاني' : a.price) + statsLine(a)
+    + (note ? '<br>' + esc(note) : '') + '</div></div>'
+    + '<a class="details" style="text-decoration:none" onclick="recordInterestById(\'' + esc(a.id) + '\')" href="app.html?id=' + encodeURIComponent(a.id) + '">التفاصيل</a></div>';
+}
+function askAssistant() {
+  var box = $('assistantResults'); if (!box) return;
+  var q = normAr(($('assistantInput') || {}).value);
+  if (!q) { box.innerHTML = '<p class="meta">اكتب حاجتك أول، مثال: «تطبيق إنجليزي للصف السادس».</p>'; return; }
+  if (!state.apps.length) { box.innerHTML = '<p class="meta">الكتالوج لسه بيتحمل، جرّب بعد لحظات.</p>'; return; }
+  var tokens = q.split(/\s+/).filter(function (t) { return t.length > 1 && ASSIST_STOP.indexOf(t) === -1; });
+  var wantFree = tokens.indexOf('مجاني') !== -1;
+  var scored = state.apps.map(function (a) {
+    var name = normAr(a.name), cat = normAr(a.category), type = normAr(a.type), desc = normAr(a.description);
+    var score = 0, hits = [];
+    tokens.forEach(function (t) {
+      if (name.indexOf(t) !== -1) { score += 5; hits.push(t); }
+      else if (cat.indexOf(t) !== -1) { score += 4; hits.push(t); }
+      else if (type.indexOf(t) !== -1) { score += 4; hits.push(t); }
+      else if (desc.indexOf(t) !== -1) { score += 2; hits.push(t); }
+      var syn = ASSIST_SYN[t];
+      if (syn && a.type === syn) score += 4;
+    });
+    if (wantFree && isFree(a.price)) score += 2;
+    if (score > 0) score += (a.featured ? 0.5 : 0) + Math.min((a.downloads || 0) / 200, 1) + (a.ratingAverage || 0) * 0.2;
+    return { app: a, score: score, hits: hits };
+  }).filter(function (x) { return x.score > 0; })
+    .sort(function (x, y) { return y.score - x.score; }).slice(0, 4);
+  if (!scored.length) {
+    var fb = state.apps.slice().sort(function (a, b) { return personalScore(b) - personalScore(a); }).slice(0, 3);
+    box.innerHTML = '<p class="meta">ما لقيت مطابقة واضحة لكلامك في كتالوج المتجر. دي اقتراحات عامة من الكتالوج:</p>'
+      + '<div class="suggest-list">' + fb.map(function (a) { return suggestItemHtml(a, ''); }).join('') + '</div>';
+    return;
+  }
+  box.innerHTML = '<p class="meta">دي اقتراحات من كتالوج المتجر بناءً على كلماتك وتصنيفات الأعمال:</p>'
+    + '<div class="suggest-list">' + scored.map(function (x) {
+      return suggestItemHtml(x.app, x.hits.length ? 'طابق: ' + x.hits.slice(0, 3).join('، ') : '');
+    }).join('') + '</div>';
+}
+
+/* --- البحث الصوتي --- */
+function startVoiceSearch() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var msg = $('voiceMsg'), btn = $('voiceBtn');
+  if (!SR) {
+    var t = 'المتصفح دا ما بدعم البحث الصوتي. جرّب Chrome على أندرويد، أو اكتب بحثك عادي.';
+    if (msg) msg.textContent = t;
+    toast(t);
+    return;
+  }
+  var rec = new SR();
+  rec.lang = 'ar-SA';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  if (btn) { btn.classList.add('listening'); btn.textContent = '🎙️ بسمعك… اتكلم'; }
+  if (msg) msg.textContent = 'بسمعك… قول اسم التطبيق أو الحاجة العايزها.';
+  function done() { if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 بحث صوتي'; } }
+  rec.onresult = function (e) {
+    var text = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
+    done();
+    if (text) {
+      $('search').value = text;
+      if (msg) msg.textContent = 'سمعتك بتقول: «' + text + '»';
+      render();
+    }
+  };
+  rec.onerror = function (e) {
+    done();
+    var t = e && e.error === 'not-allowed'
+      ? 'لازم تسمح للمتصفح باستخدام الميكروفون عشان البحث الصوتي يشتغل.'
+      : 'ما قدرنا نسمعك كويس. جرّب تاني في مكان هادي.';
+    if (msg) msg.textContent = t;
+    toast(t);
+  };
+  rec.onend = done;
+  try { rec.start(); } catch (e) { done(); if (msg) msg.textContent = 'تعذّر بدء البحث الصوتي.'; }
+}
+
+/* --- البحث بالصورة: مطابقة تقريبية بالألوان الغالبة واسم الملف --- */
+function paletteOf(img) {
+  var c = document.createElement('canvas'); c.width = 24; c.height = 24;
+  var ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, 24, 24);
+  var data = ctx.getImageData(0, 0, 24, 24).data;
+  var buckets = {}, total = 0;
+  for (var i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 40) continue;
+    var key = (data[i] >> 5) + ',' + (data[i + 1] >> 5) + ',' + (data[i + 2] >> 5);
+    if (!buckets[key]) buckets[key] = { n: 0, r: 0, g: 0, b: 0 };
+    buckets[key].n++; buckets[key].r += data[i]; buckets[key].g += data[i + 1]; buckets[key].b += data[i + 2];
+    total++;
+  }
+  if (!total) return [];
+  return Object.keys(buckets).map(function (k) {
+    var b = buckets[k];
+    return { r: b.r / b.n, g: b.g / b.n, b: b.b / b.n, w: b.n / total };
+  }).sort(function (x, y) { return y.w - x.w; }).slice(0, 3);
+}
+function paletteDistance(p1, p2) {
+  if (!p1.length || !p2.length) return 999;
+  var best = 999;
+  p1.forEach(function (x) {
+    p2.forEach(function (y) {
+      var d = Math.sqrt(Math.pow(x.r - y.r, 2) + Math.pow(x.g - y.g, 2) + Math.pow(x.b - y.b, 2));
+      if (d < best) best = d;
+    });
+  });
+  return best;
+}
+function loadIconPalette(url) {
+  return new Promise(function (resolve) {
+    var img = new Image();
+    var settled = false;
+    function fin(v) { if (!settled) { settled = true; resolve(v); } }
+    img.crossOrigin = 'anonymous';
+    img.onload = function () { try { fin(paletteOf(img)); } catch (e) { fin(null); } };
+    img.onerror = function () { fin(null); };
+    setTimeout(function () { fin(null); }, 5000);
+    img.src = url;
+  });
+}
+function handleImageSearch(input) {
+  var box = $('imageResults'); if (!box) return;
+  var file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!state.apps.length) { box.innerHTML = '<p class="meta">الكتالوج لسه بيتحمل، جرّب بعد لحظات.</p>'; return; }
+  box.innerHTML = '<p class="meta">بنحلل ألوان الصورة ونقارنها بأيقونات الكتالوج…</p>';
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function () {
+    var mine;
+    try { mine = paletteOf(img); } catch (e) { mine = []; }
+    URL.revokeObjectURL(url);
+    var nameTokens = normAr(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '))
+      .split(/\s+/).filter(function (t) { return t.length > 2; });
+    var candidates = state.apps.slice(0, 40);
+    Promise.all(candidates.map(function (a) {
+      var nameScore = 0;
+      var hay = normAr(a.name + ' ' + (a.category || ''));
+      nameTokens.forEach(function (t) { if (hay.indexOf(t) !== -1) nameScore += 60; });
+      if (!a.iconUrl) return Promise.resolve({ app: a, dist: 999, nameScore: nameScore, ok: false });
+      return loadIconPalette(a.iconUrl).then(function (pal) {
+        return { app: a, dist: pal ? paletteDistance(mine, pal) : 999, nameScore: nameScore, ok: !!pal };
+      });
+    })).then(function (results) {
+      var failed = results.filter(function (r) { return !r.ok; }).length;
+      var ranked = results.map(function (r) {
+        r.score = (r.dist < 999 ? Math.max(0, 160 - r.dist) : 0) + r.nameScore;
+        return r;
+      }).filter(function (r) { return r.score > 20; })
+        .sort(function (x, y) { return y.score - x.score; }).slice(0, 4);
+      var note = '<p class="meta">دي مطابقة تقريبية بالألوان الغالبة في الصورة'
+        + (nameTokens.length ? ' واسم الملف' : '') + '، ما تعرّف دقيق على الصورة.'
+        + (failed ? ' (' + failed + ' أيقونة ما قدرنا نقرأ ألوانها بسبب قيود المتصفح.)' : '') + '</p>';
+      if (!ranked.length) {
+        box.innerHTML = note + '<p class="meta">ما لقينا أيقونة قريبة في ألوانها من صورتك. جرّب صورة أوضح أو ابحث بالاسم.</p>';
+        return;
+      }
+      box.innerHTML = note + '<div class="suggest-list">' + ranked.map(function (r) {
+        return suggestItemHtml(r.app, r.nameScore ? 'قريب في الألوان واسم الملف' : 'قريب في الألوان');
+      }).join('') + '</div>';
+    });
+  };
+  img.onerror = function () {
+    URL.revokeObjectURL(url);
+    box.innerHTML = '<p class="meta">ما قدرنا نقرأ الصورة دي. جرّب صورة PNG أو JPG.</p>';
+  };
+  img.src = url;
+}
+
+/* --- مركز الإشعارات --- */
+var notifCache = null, notifOpen = false;
+function notifKey(n, i) { return String(n.id || n.createdAt || n.date || ('n' + i)) + '|' + String(n.title || ''); }
+function updateNotifBadge() {
+  var badge = $('notifBadge'); if (!badge) return;
+  if (!notifCache || !notifCache.length) { badge.style.display = 'none'; return; }
+  var seen = lsGet('altamayuz-notif-seen', []);
+  var unread = notifCache.filter(function (n, i) { return seen.indexOf(notifKey(n, i)) === -1; }).length;
+  badge.textContent = unread;
+  badge.style.display = unread ? 'inline-flex' : 'none';
+}
+function loadNotifications() {
+  jsonp({ action: 'listNotifications' }, function (r) {
+    var list = (r && (r.notifications || r.items)) || (Array.isArray(r) ? r : []);
+    notifCache = Array.isArray(list) ? list : [];
+    if (notifOpen) {
+      renderNotifications();
+      lsSet('altamayuz-notif-seen', notifCache.map(notifKey));
+    }
+    updateNotifBadge();
+  }, function () {
+    notifCache = notifCache || [];
+    updateNotifBadge();
+    if (notifOpen) renderNotifications();
+  });
+}
+function renderNotifications() {
+  var box = $('notifPanel'); if (!box) return;
+  var list = notifCache || [];
+  var html = '<section class="panel"><div class="panel-head"><h2>🔔 مركز الإشعارات</h2>'
+    + '<button type="button" class="feat-btn" onclick="toggleNotifications()">إغلاق</button></div>'
+    + '<p class="meta">تحديثات النظام والمطورين في متجر التميز.</p>';
+  if (!list.length) {
+    html += '<div class="empty" style="margin-top:6px"><div class="empty-art">🔕</div>'
+      + 'ما في إشعارات لسه.<br>أول ما ينزل تحديث أو خبر من مطور، حيظهر هنا.</div>';
+  } else {
+    html += list.map(function (n) {
+      var title = n.title || n.subject || 'تحديث من المتجر';
+      var body = n.message || n.body || n.text || '';
+      var when = String(n.createdAt || n.date || '').slice(0, 10);
+      var who = n.from || n.source || n.type || '';
+      return '<div class="notif-item"><b>' + esc(title) + '</b>'
+        + (who ? ' <span class="pill">' + esc(who) + '</span>' : '')
+        + (body ? '<div>' + esc(body) + '</div>' : '')
+        + (when ? '<span class="when">' + esc(when) + '</span>' : '') + '</div>';
+    }).join('');
+  }
+  html += '</section>';
+  box.innerHTML = html;
+}
+function toggleNotifications() {
+  notifOpen = !notifOpen;
+  var box = $('notifPanel');
+  if (!notifOpen) { if (box) box.innerHTML = ''; return; }
+  if (notifCache === null) {
+    if (box) box.innerHTML = '<section class="panel"><p class="meta">جاري تحميل الإشعارات…</p></section>';
+    loadNotifications();
+  } else renderNotifications();
+  if (notifCache && notifCache.length) {
+    lsSet('altamayuz-notif-seen', notifCache.map(notifKey));
+    updateNotifBadge();
+  }
+  if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+loadNotifications();
+
 
 
 </script>
