@@ -89,6 +89,15 @@
   @media(min-width:760px){.sheet{border-radius:28px}}
   footer{border:0}
   @media(max-width:560px){.grid{grid-template-columns:1fr}.hero{padding:30px 0 26px}.card{border-radius:22px}}
+
+  /* معرض صور التطبيق */
+  .shots{gap:14px;padding:8px 2px 16px;scroll-snap-type:x mandatory}
+  .shots img{height:300px;max-width:82vw;object-fit:cover;border-radius:22px;border:3px solid var(--line);box-shadow:0 16px 34px rgba(6,78,59,.16);cursor:zoom-in;scroll-snap-align:start;transition:.2s}
+  .shots img:hover{transform:translateY(-3px)}
+  #lightbox{position:fixed;inset:0;background:rgba(2,20,14,.92);display:none;align-items:center;justify-content:center;z-index:80;padding:18px}
+  #lightbox.open{display:flex}
+  #lightbox img{max-width:96vw;max-height:92vh;border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  #lightbox button{position:absolute;top:16px;left:16px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#052e22;font-size:22px}
 </style>
 </head>
 <body>
@@ -157,6 +166,7 @@
     <p class="meta">إذا سجلت دخولك ببريد الأدمن، حتفتح ليك لوحة التحكم بعد تأكيد حساب Google.</p>
   </div>
 </div>
+<div id="lightbox" onclick="closeLightbox()"><button aria-label="إغلاق">×</button><img id="lightboxImg" alt="صورة التطبيق"></div>
 <div id="toast"></div>
 
 <script>
@@ -298,7 +308,7 @@ function openDetails(id) {
   if (!a) return;
   var shots = (a.screenshots || []).length
     ? '<h3>لقطات الشاشة</h3><div class="shots">' + a.screenshots.map(function (url) {
-        return '<img src="' + esc(url) + '" alt="لقطة شاشة" loading="lazy">';
+        return '<img src="' + esc(url) + '" alt="صورة التطبيق" loading="lazy" onclick="openLightbox(this.src)">';
       }).join('') + '</div>'
     : '';
   $('modalBody').innerHTML =
@@ -484,6 +494,9 @@ function submitReview(appId) {
     function(r){ toast('تم نشر تقييمك. شكراً ليك.'); renderReviews(appId, r); },
     function(err){ toast(err && err.message ? err.message : 'تعذّر نشر التقييم.'); });
 }
+
+function openLightbox(src){$('lightboxImg').src=src;$('lightbox').classList.add('open');}
+function closeLightbox(){$('lightbox').classList.remove('open');}
 </script>
 </body>
 </html>
