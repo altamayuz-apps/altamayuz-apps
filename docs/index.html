@@ -97,7 +97,7 @@
     <div class="topbar">
       <strong id="miniName">متجر التميز</strong>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="theme" onclick="openAuth('login')" id="authBtn">تسجيل الدخول</button>
+        <a class="theme" href="login.html" id="authBtn" style="text-decoration:none;display:inline-block">تسجيل الدخول</a>
         <button class="theme" onclick="toggleTheme()" id="themeBtn">الوضع الداكن</button>
       </div>
     </div>
@@ -367,7 +367,7 @@ function openAuth(mode) {
   var user = null;
   try { user = JSON.parse(localStorage.getItem('altamayuz-user') || 'null'); } catch (e) {}
   if (user && mode === 'login') {
-    if (true) {
+    if (confirm('مسجل دخولك باسم ' + user.name + '. تسجيل الخروج؟')) {
       localStorage.removeItem('altamayuz-user'); updateAuthBtn(); toast('تم تسجيل الخروج.');
     }
     return;

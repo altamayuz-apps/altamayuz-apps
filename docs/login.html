@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل الدخول — متجر التميز</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:linear-gradient(160deg,#052e22,#047857 55%,#10b981);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;color:#10231a}
+.card{background:#fff;width:100%;max-width:430px;border-radius:28px;padding:28px 24px;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.logo{width:70px;height:70px;margin:0 auto 12px;border-radius:22px;background:linear-gradient(135deg,#047857,#10b981);color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800}
+h1{text-align:center;margin:0 0 6px;font-size:28px}.sub{text-align:center;color:#64756c;margin:0 0 20px;line-height:1.8}
+label{display:block;font-weight:800;margin:12px 0 6px}input{width:100%;padding:13px 14px;border:1px solid #d7e5dd;border-radius:15px;font:inherit}
+input:focus{outline:3px solid rgba(16,185,129,.25);border-color:#047857}
+button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:16px;background:linear-gradient(135deg,#047857,#10b981);color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+button:disabled{opacity:.55}.switch{text-align:center;margin-top:16px}.switch a,.back a{color:#047857;font-weight:800;text-decoration:none}
+.msg{display:none;margin-top:14px;padding:12px;border-radius:14px;line-height:1.8;text-align:center}.msg.err{display:block;background:#fee2e2;color:#991b1b}.msg.ok{display:block;background:#dcfce7;color:#166534}
+.back{text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="logo">ت</div>
+  <h1 id="title">تسجيل الدخول</h1>
+  <p class="sub">متجر التميز</p>
+  <div id="nameRow" style="display:none">
+    <label for="name">الاسم</label>
+    <input id="name" autocomplete="name" placeholder="اسمك">
+  </div>
+  <label for="email">البريد الإلكتروني</label>
+  <input id="email" type="email" autocomplete="email" placeholder="example@mail.com">
+  <label for="password">كلمة المرور</label>
+  <input id="password" type="password" autocomplete="current-password" placeholder="6 أحرف على الأقل">
+  <button id="submit" type="button">دخول</button>
+  <div id="msg" class="msg"></div>
+  <p class="switch"><a href="#" id="switch">إنشاء حساب جديد</a></p>
+  <p class="back"><a href="./">← العودة إلى المتجر</a></p>
+</main>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+var ADMIN_EMAIL='md.ebram673@gmail.com';
+var ADMIN_URL='https://script.google.com/macros/s/AKfycbyEo8A5CQMuf74VFKTGpMPK5VQB6_gh90uy4tjnjA1bLdowcABTHE-Is9cS2OXdLVlSug/exec';
+var mode='login';
+function $(id){return document.getElementById(id);}
+function showMsg(text,ok){var m=$('msg');m.textContent=text;m.className='msg '+(ok?'ok':'err');}
+function render(){
+  var reg=mode==='register';
+  $('title').textContent=reg?'إنشاء حساب':'تسجيل الدخول';
+  $('nameRow').style.display=reg?'block':'none';
+  $('submit').textContent=reg?'إنشاء الحساب':'دخول';
+  $('switch').textContent=reg?'عندي حساب، تسجيل الدخول':'إنشاء حساب جديد';
+}
+$('switch').addEventListener('click',function(e){e.preventDefault();mode=mode==='login'?'register':'login';render();});
+function jsonp(params,onSuccess,onFailure){
+  var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
+  window[cb]=function(data){done=true;cleanup();if(data&&data.error)onFailure(new Error(data.error));else onSuccess(data);};
+  function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
+  script.onerror=function(){if(!done){cleanup();onFailure(new Error('تعذّر الاتصال. جرّب تاني.'));}};
+  var qs=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  script.src=API_URL+'?format=jsonp&callback='+cb+'&'+qs;
+  document.body.appendChild(script);
+  setTimeout(function(){if(!done){cleanup();onFailure(new Error('انتهت مهلة الاتصال. جرّب تاني.'));}},25000);
+}
+async function sha256(text){
+  if(window.crypto&&crypto.subtle){
+    var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+  }
+  var h1=0xdeadbeef,h2=0x41c6ce57,out='';
+  for(var r=0;r<8;r++){
+    for(var i=0;i<text.length;i++){var ch=text.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    out+=(h2>>>0).toString(16).padStart(8,'0');
+  }
+  return out;
+}
+$('submit').addEventListener('click',async function(){
+  var name=$('name').value.trim(),email=$('email').value.trim().toLowerCase(),password=$('password').value;
+  if(mode==='register'&&!name){showMsg('أدخل الاسم.');return;}
+  if(!email||password.length<6){showMsg('أدخل البريد وكلمة مرور من 6 أحرف على الأقل.');return;}
+  $('submit').disabled=true;showMsg('جاري التنفيذ…',true);
+  try{
+    var passwordHash=await sha256(email+':'+password);
+    var params=mode==='register'?{action:'register',name:name,email:email,passwordHash:passwordHash}:{action:'login',email:email,passwordHash:passwordHash};
+    jsonp(params,function(r){
+      $('submit').disabled=false;
+      try{localStorage.setItem('altamayuz-user',JSON.stringify(r.user));}catch(e){}
+      if(email===ADMIN_EMAIL){showMsg('مرحباً يا أدمن، جاري فتح لوحة التحكم…',true);setTimeout(function(){window.location.href=ADMIN_URL;},700);}
+      else{showMsg(mode==='register'?'تم إنشاء حسابك. جاري العودة للمتجر…':'مرحباً بعودتك يا '+r.user.name,true);setTimeout(function(){window.location.href='./';},900);}
+    },function(err){$('submit').disabled=false;showMsg(err&&err.message?err.message:'تعذّر تسجيل الدخول.');});
+  }catch(e){$('submit').disabled=false;showMsg('تعذّر تسجيل الدخول. جرّب تاني.');}
+});
+render();
+</script>
+</body>
+</html>
