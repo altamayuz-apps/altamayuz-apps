@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحكم البناء BUILDER — متجر التميز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.google.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem('altamayuz-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');var __p=localStorage.getItem('altamayuz-palette');if(__p&&__p!=='emerald')document.documentElement.setAttribute('data-palette',__p);}catch(e){}</script>
+<style>
+:root{--bg:#f4f8f5;--card:#fff;--text:#0d2018;--muted:#5f7268;--line:#e0ece4;--accent:#047857;--accent2:#10b981;--gold:#d97706;--shadow:0 18px 44px rgba(6,60,42,.12);--grad:linear-gradient(135deg,#034e39,#047857 52%,#10b981)}
+html[data-theme="dark"]{--bg:#060f0b;--card:#0d1d15;--text:#ecfdf5;--muted:#9dbbab;--line:#1c3528;--accent:#10b981;--accent2:#34d399;--gold:#fbbf24;--shadow:0 18px 44px rgba(0,0,0,.45)}
+html[data-palette="gold"]{--accent:#b45309;--accent2:#f59e0b;--grad:linear-gradient(135deg,#92400e,#d97706 52%,#fbbf24)}
+html[data-palette="blue"]{--accent:#1d4ed8;--accent2:#38bdf8;--grad:linear-gradient(135deg,#1e3a8a,#2563eb 52%,#38bdf8)}
+html[data-palette="violet"]{--accent:#7c3aed;--accent2:#c084fc;--grad:linear-gradient(135deg,#4c1d95,#7c3aed 52%,#c084fc)}
+*{box-sizing:border-box}body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:radial-gradient(900px 460px at 88% -120px,rgba(16,185,129,.20),transparent 62%),var(--bg);color:var(--text)}
+header{background:var(--grad);color:#fff;padding:22px 18px 40px;border-radius:0 0 38px 38px;box-shadow:var(--shadow)}
+header a{color:#fff;text-decoration:none;font-weight:800}
+.wrap{max-width:900px;margin:0 auto}
+main{max-width:900px;margin:-22px auto 50px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:22px;box-shadow:var(--shadow);margin-bottom:16px}
+h1{margin:6px 0;font-size:clamp(24px,5vw,34px)}h2{margin:0 0 6px;font-size:21px}
+.meta{color:var(--muted);line-height:1.9;font-size:14px}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font:inherit;background:var(--card);color:var(--text);min-height:48px}
+textarea.code{font-family:ui-monospace,Consolas,monospace;direction:ltr;text-align:left;font-size:13px;line-height:1.6;min-height:150px}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(16,185,129,.28);border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+.check{display:flex;gap:10px;align-items:center;font-weight:800;margin:12px 0}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--accent)}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-block;padding:13px 20px;border:0;border-radius:16px;background:var(--grad);color:#fff;font-weight:800;font-size:16px;margin-top:16px;text-decoration:none}
+.btn:disabled{opacity:.55}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.danger{background:linear-gradient(135deg,#991b1b,#dc2626)}
+.btn.small{padding:8px 14px;font-size:14px;margin-top:0}
+.msg{display:none;margin:14px 0;padding:13px;border-radius:14px;line-height:1.8;text-align:center;font-weight:700}
+.msg.err{display:block;background:#fee2e2;color:#991b1b}.msg.ok{display:block;background:#dcfce7;color:#166534}
+.rowitem{border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0;background:var(--card)}
+.rowhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rowhead .grow{flex:1;min-width:140px;font-weight:800}
+.pill{display:inline-block;border-radius:999px;padding:3px 11px;font-weight:800;font-size:13px;background:rgba(16,185,129,.14);color:var(--accent)}
+.pill.off{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.preview{border:1.5px dashed var(--line);border-radius:18px;padding:14px;margin-top:14px;min-height:60px;overflow:auto}
+.preview:empty{display:none}
+.preview img{max-width:100%;border-radius:14px}
+.thumb{width:100%;border-radius:16px;display:block;margin-top:10px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:10px 18px;font-weight:800}
+.tabs button.active{background:var(--grad);color:#fff;border-color:transparent}
+:focus-visible{outline:3px solid rgba(16,185,129,.55);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<a href="./">← رجوع للمتجر</a> &nbsp;·&nbsp; <a href="master.html">🎛️ مركز تحكم المدير</a>
+<h1>🧱 لوحة تحكم البناء</h1>
+<div>BUILDER — للمدير العام فقط. أضف كود HTML أو CSS أو JavaScript أو صورة أو بنر، وحدد موقعه، وأنشئ صفحات جديدة وصفحات داخل صفحات.</div>
+</div></header>
+<main>
+<div class="msg" id="msg" role="status"></div>
+<section class="card" id="gate"><h2>جاري التحقق من صلاحيتك…</h2>
+<p class="meta">اللوحة دي للمدير العام (صاحب المتجر) فقط، والخادم بيرفض أي حساب تاني.</p></section>
+
+<div id="panel" style="display:none">
+<div class="tabs" role="tablist">
+<button type="button" id="tabBlocks" class="active" onclick="showTab('blocks')">🧩 كتل الكود والصور</button>
+<button type="button" id="tabPages" onclick="showTab('pages')">📄 الصفحات الجديدة</button>
+<button type="button" id="tabBanner" onclick="showTab('banner')">🖼️ بنر المتجر</button>
+</div>
+
+<!-- ============ الكتل ============ -->
+<div id="paneBlocks">
+<section class="card">
+<h2 id="blockFormTitle">➕ إضافة كتلة جديدة</h2>
+<p class="meta">الكتلة بتظهر في الموقع والصفحة البتختارهم، وبتقدر توقفها أو تحذفها في أي وقت.</p>
+<input type="hidden" id="blockId">
+<div class="grid2">
+<div><label for="blockTitle">عنوان الكتلة (ليك إنت بس)</label><input id="blockTitle" maxlength="100" placeholder="مثال: إعلان العرض"></div>
+<div><label for="blockKind">نوع الكتلة</label>
+<select id="blockKind" onchange="syncBlockKind()">
+<option value="html">HTML</option>
+<option value="css">CSS / ستايل</option>
+<option value="js">JavaScript</option>
+<option value="image">صورة</option>
+<option value="banner">بنر بصورة ونص</option>
+</select></div>
+<div><label for="blockLocation">موقع الكود</label>
+<select id="blockLocation" onchange="syncBlockLocation()">
+<option value="header">header — أعلى الصفحة</option>
+<option value="body" selected>body — جسم الصفحة</option>
+<option value="footer">footer — أسفل الصفحة</option>
+<option value="manual">موقع يدوي — أحدد العنصر بنفسي</option>
+</select></div>
+<div><label for="blockTarget">الصفحة المستهدفة</label>
+<select id="blockTarget"></select></div>
+</div>
+<div id="manualBox" style="display:none">
+<div class="grid2">
+<div><label for="blockSelector">معرّف أو محدد العنصر</label>
+<input id="blockSelector" dir="ltr" placeholder="#masterBanners أو footer أو .hero" maxlength="200"></div>
+<div><label for="blockPosition">الموضع بالنسبة للعنصر</label>
+<select id="blockPosition">
+<option value="before">قبل العنصر</option>
+<option value="after" selected>بعد العنصر</option>
+<option value="inside-start">داخل العنصر — في أوله</option>
+<option value="inside-end">داخل العنصر — في آخره</option>
+</select></div>
+</div>
+<p class="meta">أمثلة جاهزة في المتجر: <span dir="ltr">#masterBanners</span> بنرات الرئيسية، <span dir="ltr">header</span> الترويسة، <span dir="ltr">main</span> جسم الصفحة، <span dir="ltr">footer</span> التذييل.</p>
+</div>
+<div id="codeBox">
+<label for="blockCode" id="blockCodeLabel">الكود</label>
+<textarea id="blockCode" class="code" rows="8" maxlength="30000" placeholder="&lt;div&gt;…&lt;/div&gt;"></textarea>
+</div>
+<div id="imageBox" style="display:none">
+<label for="blockImageFile">ارفع صورة من جهازك (JPG/PNG/WEBP، لحدي 2MB)</label>
+<input type="file" id="blockImageFile" accept="image/jpeg,image/png,image/webp">
+<label for="blockImageUrl">أو رابط صورة https</label>
+<input id="blockImageUrl" type="url" dir="ltr" placeholder="https://…">
+<div class="grid2">
+<div><label for="blockImageAlt">وصف الصورة (اختياري)</label><input id="blockImageAlt" maxlength="160"></div>
+<div><label for="blockImageLink">رابط عند الضغط (اختياري)</label><input id="blockImageLink" dir="ltr" placeholder="https://… أو page.html?slug=…"></div>
+</div>
+<label for="blockImageText">نص مع الصورة (اختياري، للبنر)</label>
+<input id="blockImageText" maxlength="300">
+</div>
+<div class="grid2">
+<div><label for="blockOrder">الترتيب (الأصغر أولاً)</label><input id="blockOrder" type="number" value="0"></div>
+<label class="check"><input type="checkbox" id="blockEnabled" checked> الكتلة مفعّلة وتظهر للزوار</label>
+</div>
+<div class="actions">
+<button type="button" class="btn" id="blockSaveBtn" onclick="saveBlock()">💾 حفظ الكتلة</button>
+<button type="button" class="btn ghost" onclick="previewBlock()">👁️ معاينة</button>
+<button type="button" class="btn ghost" id="blockCancelBtn" style="display:none" onclick="resetBlockForm()">إلغاء التعديل</button>
+</div>
+<div class="preview" id="blockPreview"></div>
+</section>
+
+<section class="card">
+<h2>🧩 الكتل الحالية</h2>
+<div id="blocksList"></div>
+</section>
+</div>
+
+<!-- ============ الصفحات ============ -->
+<div id="panePages" style="display:none">
+<section class="card">
+<h2 id="pageFormTitle">➕ إنشاء صفحة جديدة</h2>
+<p class="meta">الصفحة بتفتح برابط <span dir="ltr">page.html?slug=رابط-الصفحة</span>، وبتقدر تخليها داخل صفحة تانية وتحدد موقع رابطها.</p>
+<input type="hidden" id="pageId">
+<div class="grid2">
+<div><label for="pageTitleInput">عنوان الصفحة</label><input id="pageTitleInput" maxlength="120" placeholder="مثال: من نحن"></div>
+<div><label for="pageSlug">رابط الصفحة slug (إنجليزي)</label><input id="pageSlug" dir="ltr" maxlength="60" placeholder="about-us"></div>
+<div><label for="pageParent">صفحة داخل صفحة (الأب)</label>
+<select id="pageParent"><option value="">— صفحة رئيسية —</option></select></div>
+<div><label for="pagePlacement">موقع رابط الصفحة</label>
+<select id="pagePlacement">
+<option value="nav">في التنقل أعلى الصفحات</option>
+<option value="footer">في التذييل أسفل الصفحات</option>
+<option value="hidden">مخفية — بالرابط المباشر بس</option>
+</select></div>
+</div>
+<label for="pageImageFile">صورة الصفحة — ارفع من جهازك (JPG/PNG/WEBP، لحدي 2MB)</label>
+<input type="file" id="pageImageFile" accept="image/jpeg,image/png,image/webp">
+<label for="pageImageUrl">أو رابط صورة https</label>
+<input id="pageImageUrl" type="url" dir="ltr" placeholder="https://…">
+<label for="pageContent">محتوى الصفحة (HTML أو نص عادي)</label>
+<textarea id="pageContent" class="code" rows="10" maxlength="50000" placeholder="&lt;h2&gt;عنوان&lt;/h2&gt;&lt;p&gt;نص الصفحة…&lt;/p&gt;"></textarea>
+<div class="grid2">
+<div><label for="pageOrder">الترتيب (الأصغر أولاً)</label><input id="pageOrder" type="number" value="0"></div>
+<label class="check"><input type="checkbox" id="pageEnabled" checked> الصفحة منشورة وتظهر للزوار</label>
+</div>
+<div class="actions">
+<button type="button" class="btn" id="pageSaveBtn" onclick="savePage()">💾 حفظ الصفحة</button>
+<button type="button" class="btn ghost" onclick="previewPage()">👁️ معاينة</button>
+<button type="button" class="btn ghost" id="pageCancelBtn" style="display:none" onclick="resetPageForm()">إلغاء التعديل</button>
+</div>
+<div class="preview" id="pagePreview"></div>
+</section>
+
+<section class="card">
+<h2>📄 الصفحات الحالية</h2>
+<div id="pagesList"></div>
+</section>
+</div>
+
+<!-- ============ البنر ============ -->
+<div id="paneBanner" style="display:none">
+<section class="card">
+<h2>🖼️ تغيير بنر المتجر الرئيسي</h2>
+<p class="meta">بنر الصفحة الرئيسية خلف اسم المتجر. ارفع صورة أو حط رابطها، وبتقدر تغيّر عنوان البنر ونصه.</p>
+<div id="currentBanner"></div>
+<label for="bannerFile">ارفع صورة البنر من جهازك (JPG/PNG/WEBP، لحدي 2MB)</label>
+<input type="file" id="bannerFile" accept="image/jpeg,image/png,image/webp">
+<label for="bannerUrl">أو رابط صورة البنر https</label>
+<input id="bannerUrl" type="url" dir="ltr" placeholder="https://…">
+<div class="grid2">
+<div><label for="bannerTitle">عنوان البنر الرئيسي</label><input id="bannerTitle" maxlength="120"></div>
+<div><label for="bannerText">نص البنر الرئيسي</label><input id="bannerText" maxlength="300"></div>
+</div>
+<div class="actions">
+<button type="button" class="btn" id="bannerSaveBtn" onclick="saveBanner(false)">💾 حفظ البنر</button>
+<button type="button" class="btn danger" onclick="saveBanner(true)">حذف البنر</button>
+</div>
+</section>
+</div>
+</div>
+</main>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+function $(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function user(){try{return JSON.parse(localStorage.getItem('altamayuz-user')||'null');}catch(e){return null;}}
+function jsonp(params,ok,fail){
+  var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
+  window[cb]=function(d){done=true;cleanup();if(d&&d.error)fail(new Error(d.error));else ok(d);};
+  function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
+  script.onerror=function(){if(!done){cleanup();fail(new Error('تعذّر الاتصال بالمتجر.'));}};
+  var qs=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  script.src=API_URL+'?format=jsonp&callback='+cb+(qs?'&'+qs:'');
+  document.body.appendChild(script);
+  setTimeout(function(){if(!done){cleanup();fail(new Error('انتهت مهلة الاتصال.'));}},25000);
+}
+function authParams(action,extra){
+  var u=user(),p={action:action,userId:u?u.id:'',sessionToken:u?u.sessionToken:''};
+  Object.keys(extra||{}).forEach(function(k){p[k]=extra[k];});return p;
+}
+function showMsg(text,ok){var m=$('msg');m.textContent=text;m.className='msg '+(ok?'ok':'err');m.scrollIntoView({behavior:'smooth',block:'center'});}
+/* الحفظ عبر POST (الكود والصور أكبر من حد رابط GET)، وبعدها إعادة قراءة للتأكد. */
+function postBuilder(payload,btn,done){
+  if(btn)btn.disabled=true;
+  fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(authParams(payload.action,payload))})
+  .then(function(){return new Promise(function(r){setTimeout(r,1600);});})
+  .then(function(){load(true);if(done)done();})
+  .catch(function(){showMsg('تعذّر الإرسال. تأكد من الاتصال وحاول تاني.',false);})
+  .then(function(){if(btn)btn.disabled=false;});
+}
+function readImageFile(input){
+  return new Promise(function(resolve,reject){
+    var f=input.files&&input.files[0];
+    if(!f){resolve(null);return;}
+    if(f.size>2*1024*1024){reject(new Error('الصورة أكبر من 2MB. صغّرها وحاول تاني.'));return;}
+    var r=new FileReader();
+    r.onload=function(){resolve({name:f.name,base64:String(r.result).split(',')[1]||''});};
+    r.onerror=function(){reject(new Error('تعذّرت قراءة الصورة.'));};
+    r.readAsDataURL(f);
+  });
+}
+var DATA=null;
+var STORE_PAGES=[['all','كل صفحات المتجر'],['index.html','الصفحة الرئيسية'],['app.html','صفحة تفاصيل العمل'],
+['ai.html','مركز الذكاء الاصطناعي'],['community.html','المجتمع الداخلي'],['security.html','مركز الأمان'],
+['dev.html','صفحة المطور'],['login.html','تسجيل الدخول'],['settings.html','الضبط'],['welcome.html','الترحيب'],
+['messages.html','الرسائل'],['landing.html','صفحات الهبوط'],['page.html','كل الصفحات الجديدة']];
+function showTab(name){
+  ['Blocks','Pages','Banner'].forEach(function(t){
+    $('pane'+t).style.display=t.toLowerCase()===name?'block':'none';
+    $('tab'+t).classList.toggle('active',t.toLowerCase()===name);
+  });
+}
+function load(quiet){
+  var u=user();
+  if(!u||!u.sessionToken){
+    $('gate').innerHTML='<h2>سجل دخولك أولاً</h2><p class="meta">لوحة البناء للمدير العام فقط.</p><a class="btn" href="login.html?v=3">تسجيل الدخول</a>';
+    return;
+  }
+  jsonp(authParams('builderData'),function(d){
+    DATA=d;
+    $('gate').style.display='none';$('panel').style.display='block';
+    try{sessionStorage.removeItem('altamayuz-builder');}catch(e){}
+    fillTargets();renderBlocks();renderPages();fillBanner();
+    if(quiet)showMsg('تم الحفظ وتحديث اللوحة. حدّث صفحة المتجر عشان تشوف النتيجة.',true);
+  },function(e){
+    $('gate').innerHTML='<h2>ما عندك صلاحية هنا</h2><p class="meta">'+esc(e.message)+'</p><a class="btn" href="./">رجوع للمتجر</a>';
+  });
+}
+function fillTargets(){
+  var cur=$('blockTarget').value;
+  var opts=STORE_PAGES.map(function(p){return '<option value="'+esc(p[0])+'">'+esc(p[1])+'</option>';}).join('');
+  opts+=(DATA.pages||[]).map(function(p){
+    return '<option value="page:'+esc(p.slug)+'">صفحة: '+esc(p.title)+'</option>';
+  }).join('');
+  $('blockTarget').innerHTML=opts;
+  if(cur)$('blockTarget').value=cur;
+  var parentCur=$('pageParent').value;
+  $('pageParent').innerHTML='<option value="">— صفحة رئيسية —</option>'+(DATA.pages||[]).map(function(p){
+    return '<option value="'+esc(p.slug)+'">'+esc(p.title)+' ('+esc(p.slug)+')</option>';
+  }).join('');
+  if(parentCur)$('pageParent').value=parentCur;
+}
+function syncBlockKind(){
+  var kind=$('blockKind').value,isImg=kind==='image'||kind==='banner';
+  $('codeBox').style.display=isImg?'none':'block';
+  $('imageBox').style.display=isImg?'block':'none';
+  $('blockCodeLabel').textContent=kind==='css'?'كود CSS / الستايل':kind==='js'?'كود JavaScript':'كود HTML';
+  $('blockCode').placeholder=kind==='css'?'.hero{color:#047857}':kind==='js'?"console.log('مرحباً');":'<div>…</div>';
+}
+function syncBlockLocation(){
+  $('manualBox').style.display=$('blockLocation').value==='manual'?'block':'none';
+}
+function blockMeta(b){
+  try{return JSON.parse(b.code||'{}');}catch(e){return {};}
+}
+function renderBlocks(){
+  var list=DATA.blocks||[];
+  $('blocksList').innerHTML=list.length?list.map(function(b,i){
+    var kindName={html:'HTML',css:'CSS',js:'JavaScript',image:'صورة',banner:'بنر'}[b.kind]||b.kind;
+    var locName={header:'header',footer:'footer',body:'body',manual:'يدوي: '+b.selector}[b.location]||b.location;
+    return '<div class="rowitem"><div class="rowhead"><span class="grow">'+esc(b.title)+'</span>'+
+      '<span class="pill">'+esc(kindName)+'</span><span class="pill">'+esc(locName)+'</span>'+
+      '<span class="pill">'+esc(b.targetPage)+'</span>'+
+      (b.enabled?'<span class="pill">مفعّلة</span>':'<span class="pill off">موقوفة</span>')+'</div>'+
+      '<div class="actions">'+
+      '<button type="button" class="btn small ghost" onclick="editBlock('+i+')">✏️ تعديل</button>'+
+      '<button type="button" class="btn small ghost" onclick="toggleBlock('+i+')">'+(b.enabled?'⏸️ إيقاف':'▶️ تفعيل')+'</button>'+
+      '<button type="button" class="btn small ghost" onclick="moveBlock('+i+',-1)">⬆️ رفع</button>'+
+      '<button type="button" class="btn small ghost" onclick="moveBlock('+i+',1)">⬇️ خفض</button>'+
+      '<button type="button" class="btn small danger" onclick="deleteBlock('+i+')">🗑️ حذف</button>'+
+      '</div></div>';
+  }).join(''):'<p class="meta">لا توجد كتل بعد. أضف أول كتلة من فوق.</p>';
+}
+function editBlock(i){
+  var b=DATA.blocks[i];
+  $('blockId').value=b.id;$('blockTitle').value=b.title;$('blockKind').value=b.kind;
+  $('blockLocation').value=b.location;$('blockSelector').value=b.selector||'';
+  $('blockPosition').value=b.position||'after';$('blockOrder').value=b.sortOrder||0;
+  $('blockEnabled').checked=!!b.enabled;
+  fillTargets();$('blockTarget').value=b.targetPage||'all';
+  if(b.kind==='image'||b.kind==='banner'){
+    var m=blockMeta(b);
+    $('blockImageUrl').value=m.src||'';$('blockImageAlt').value=m.alt||'';
+    $('blockImageLink').value=m.link||'';$('blockImageText').value=m.text||'';
+    $('blockCode').value='';
+  }else{
+    $('blockCode').value=b.code||'';
+  }
+  syncBlockKind();syncBlockLocation();
+  $('blockFormTitle').textContent='✏️ تعديل كتلة: '+b.title;
+  $('blockCancelBtn').style.display='inline-block';
+  $('blockFormTitle').scrollIntoView({behavior:'smooth'});
+}
+function resetBlockForm(){
+  $('blockId').value='';$('blockTitle').value='';$('blockCode').value='';
+  $('blockImageUrl').value='';$('blockImageAlt').value='';$('blockImageLink').value='';
+  $('blockImageText').value='';$('blockImageFile').value='';$('blockSelector').value='';
+  $('blockOrder').value=0;$('blockEnabled').checked=true;$('blockPreview').innerHTML='';
+  $('blockFormTitle').textContent='➕ إضافة كتلة جديدة';
+  $('blockCancelBtn').style.display='none';
+}
+function collectBlock(image){
+  var kind=$('blockKind').value,code=$('blockCode').value;
+  if(kind==='image'||kind==='banner'){
+    code=JSON.stringify({src:$('blockImageUrl').value.trim(),alt:$('blockImageAlt').value,
+      link:$('blockImageLink').value.trim(),text:$('blockImageText').value});
+  }
+  var p={action:'builderSaveBlock',id:$('blockId').value,title:$('blockTitle').value,
+    kind:kind,code:code,location:$('blockLocation').value,targetPage:$('blockTarget').value,
+    selector:$('blockSelector').value,position:$('blockPosition').value,
+    sortOrder:Number($('blockOrder').value)||0,enabled:$('blockEnabled').checked};
+  if(image){p.imageBase64=image.base64;p.imageName=image.name;}
+  return p;
+}
+function saveBlock(){
+  var kind=$('blockKind').value;
+  if((kind==='html'||kind==='css'||kind==='js')&&!$('blockCode').value.trim()){
+    showMsg('اكتب الكود أولاً.',false);return;
+  }
+  if($('blockLocation').value==='manual'&&!$('blockSelector').value.trim()){
+    showMsg('اكتب معرّف أو محدد العنصر للموقع اليدوي.',false);return;
+  }
+  readImageFile($('blockImageFile')).then(function(image){
+    if((kind==='image'||kind==='banner')&&!image&&!$('blockImageUrl').value.trim()){
+      showMsg('ارفع صورة أو حط رابط صورة https.',false);return;
+    }
+    postBuilder(collectBlock(image),$('blockSaveBtn'),resetBlockForm);
+  }).catch(function(e){showMsg(e.message,false);});
+}
+function toggleBlock(i){
+  var b=DATA.blocks[i];
+  postBuilder({action:'builderSaveBlock',id:b.id,title:b.title,kind:b.kind,code:b.code,
+    location:b.location,targetPage:b.targetPage,selector:b.selector,position:b.position,
+    sortOrder:b.sortOrder,enabled:!b.enabled},null);
+}
+function moveBlock(i,dir){
+  var list=DATA.blocks,j=i+dir;
+  if(j<0||j>=list.length)return;
+  var a=list[i],b=list[j];
+  var orderA=a.sortOrder,orderB=b.sortOrder;
+  if(orderA===orderB){orderA=i;orderB=j;}
+  postBuilder({action:'builderSaveBlock',id:a.id,title:a.title,kind:a.kind,code:a.code,
+    location:a.location,targetPage:a.targetPage,selector:a.selector,position:a.position,
+    sortOrder:orderB,enabled:a.enabled},null,function(){
+    postBuilder({action:'builderSaveBlock',id:b.id,title:b.title,kind:b.kind,code:b.code,
+      location:b.location,targetPage:b.targetPage,selector:b.selector,position:b.position,
+      sortOrder:orderA,enabled:b.enabled},null);
+  });
+}
+function deleteBlock(i){
+  var b=DATA.blocks[i];
+  if(!confirm('تحذف الكتلة «'+b.title+'» نهائياً؟'))return;
+  postBuilder({action:'builderDeleteBlock',id:b.id},null);
+}
+function previewBlock(){
+  var kind=$('blockKind').value,box=$('blockPreview');
+  if(kind==='css'){box.innerHTML='<p class="meta">معاينة CSS بتظهر على عناصر المتجر بعد الحفظ. الكود جاهز.</p>';return;}
+  if(kind==='js'){box.innerHTML='<p class="meta">كود JavaScript ما بيتنفذ في المعاينة حفاظاً على اللوحة، وبيشتغل في المتجر بعد الحفظ والتفعيل.</p>';return;}
+  if(kind==='image'||kind==='banner'){
+    var src=$('blockImageUrl').value.trim();
+    var file=$('blockImageFile').files&&$('blockImageFile').files[0];
+    var text=$('blockImageText').value;
+    if(file){
+      var r=new FileReader();
+      r.onload=function(){box.innerHTML='<img src="'+r.result+'" alt="">'+(text?'<div style="font-weight:800">'+esc(text)+'</div>':'');};
+      r.readAsDataURL(file);
+    }else if(src){
+      box.innerHTML='<img src="'+esc(src)+'" alt="">'+(text?'<div style="font-weight:800">'+esc(text)+'</div>':'');
+    }else box.innerHTML='<p class="meta">ارفع صورة أو حط رابطها أولاً.</p>';
+    return;
+  }
+  box.innerHTML=$('blockCode').value||'<p class="meta">اكتب الكود أولاً.</p>';
+}
+function renderPages(){
+  var list=DATA.pages||[];
+  var bySlug={};list.forEach(function(p){bySlug[p.slug]=p;});
+  $('pagesList').innerHTML=list.length?list.map(function(p,i){
+    var place={nav:'في التنقل',footer:'في التذييل',hidden:'مخفية'}[p.placement]||p.placement;
+    return '<div class="rowitem"><div class="rowhead"><span class="grow">'+
+      (p.parentSlug?'↳ ':'')+esc(p.title)+'</span>'+
+      '<span class="pill" dir="ltr">'+esc(p.slug)+'</span><span class="pill">'+esc(place)+'</span>'+
+      (p.parentSlug?'<span class="pill">داخل: '+esc(bySlug[p.parentSlug]?bySlug[p.parentSlug].title:p.parentSlug)+'</span>':'')+
+      (p.enabled?'<span class="pill">منشورة</span>':'<span class="pill off">موقوفة</span>')+'</div>'+
+      '<div class="actions">'+
+      '<a class="btn small ghost" href="page.html?slug='+encodeURIComponent(p.slug)+'" target="_blank" rel="noopener">👁️ فتح الصفحة</a>'+
+      '<button type="button" class="btn small ghost" onclick="editPage('+i+')">✏️ تعديل</button>'+
+      '<button type="button" class="btn small ghost" onclick="togglePage('+i+')">'+(p.enabled?'⏸️ إيقاف':'▶️ نشر')+'</button>'+
+      '<button type="button" class="btn small ghost" onclick="movePage('+i+',-1)">⬆️ رفع</button>'+
+      '<button type="button" class="btn small ghost" onclick="movePage('+i+',1)">⬇️ خفض</button>'+
+      '<button type="button" class="btn small danger" onclick="deletePage('+i+')">🗑️ حذف</button>'+
+      '</div></div>';
+  }).join(''):'<p class="meta">لا توجد صفحات جديدة بعد. أنشئ أول صفحة من فوق.</p>';
+}
+function editPage(i){
+  var p=DATA.pages[i];
+  $('pageId').value=p.id;$('pageTitleInput').value=p.title;$('pageSlug').value=p.slug;
+  fillTargets();$('pageParent').value=p.parentSlug||'';
+  $('pagePlacement').value=p.placement;$('pageImageUrl').value=p.imageUrl||'';
+  $('pageContent').value=p.content||'';$('pageOrder').value=p.sortOrder||0;
+  $('pageEnabled').checked=!!p.enabled;
+  $('pageFormTitle').textContent='✏️ تعديل صفحة: '+p.title;
+  $('pageCancelBtn').style.display='inline-block';
+  $('pageFormTitle').scrollIntoView({behavior:'smooth'});
+}
+function resetPageForm(){
+  $('pageId').value='';$('pageTitleInput').value='';$('pageSlug').value='';
+  $('pageParent').value='';$('pageImageUrl').value='';$('pageImageFile').value='';
+  $('pageContent').value='';$('pageOrder').value=0;$('pageEnabled').checked=true;
+  $('pagePreview').innerHTML='';
+  $('pageFormTitle').textContent='➕ إنشاء صفحة جديدة';
+  $('pageCancelBtn').style.display='none';
+}
+function collectPage(image,overrides){
+  var p={action:'builderSavePage',id:$('pageId').value,title:$('pageTitleInput').value,
+    slug:$('pageSlug').value,parentSlug:$('pageParent').value,
+    placement:$('pagePlacement').value,imageUrl:$('pageImageUrl').value.trim(),
+    content:$('pageContent').value,sortOrder:Number($('pageOrder').value)||0,
+    enabled:$('pageEnabled').checked};
+  if(image){p.imageBase64=image.base64;p.imageName=image.name;}
+  Object.keys(overrides||{}).forEach(function(k){p[k]=overrides[k];});
+  return p;
+}
+function savePage(){
+  if(!$('pageTitleInput').value.trim()){showMsg('اكتب عنوان الصفحة.',false);return;}
+  readImageFile($('pageImageFile')).then(function(image){
+    postBuilder(collectPage(image),$('pageSaveBtn'),resetPageForm);
+  }).catch(function(e){showMsg(e.message,false);});
+}
+function pagePayload(p,overrides){
+  var out={action:'builderSavePage',id:p.id,title:p.title,slug:p.slug,
+    parentSlug:p.parentSlug,placement:p.placement,imageUrl:p.imageUrl,
+    content:p.content,sortOrder:p.sortOrder,enabled:p.enabled};
+  Object.keys(overrides||{}).forEach(function(k){out[k]=overrides[k];});
+  return out;
+}
+function togglePage(i){
+  var p=DATA.pages[i];
+  postBuilder(pagePayload(p,{enabled:!p.enabled}),null);
+}
+function movePage(i,dir){
+  var list=DATA.pages,j=i+dir;
+  if(j<0||j>=list.length)return;
+  var a=list[i],b=list[j],orderA=a.sortOrder,orderB=b.sortOrder;
+  if(orderA===orderB){orderA=i;orderB=j;}
+  postBuilder(pagePayload(a,{sortOrder:orderB}),null,function(){
+    postBuilder(pagePayload(b,{sortOrder:orderA}),null);
+  });
+}
+function deletePage(i){
+  var p=DATA.pages[i];
+  if(!confirm('تحذف الصفحة «'+p.title+'» نهائياً؟ الصفحات الجواها حترجع صفحات رئيسية.'))return;
+  postBuilder({action:'builderDeletePage',id:p.id},null);
+}
+function previewPage(){
+  var box=$('pagePreview'),src=$('pageImageUrl').value.trim();
+  var file=$('pageImageFile').files&&$('pageImageFile').files[0];
+  var title='<h2>'+esc($('pageTitleInput').value||'عنوان الصفحة')+'</h2>';
+  var content='<div>'+($('pageContent').value||'<p class="meta">لا يوجد محتوى بعد.</p>')+'</div>';
+  if(file){
+    var r=new FileReader();
+    r.onload=function(){box.innerHTML=title+'<img src="'+r.result+'" alt="">'+content;};
+    r.readAsDataURL(file);
+  }else{
+    box.innerHTML=title+(src?'<img src="'+esc(src)+'" alt="">':'')+content;
+  }
+}
+function fillBanner(){
+  $('bannerTitle').value=DATA.heroTitle||'';
+  $('bannerText').value=DATA.heroText||'';
+  $('currentBanner').innerHTML=DATA.heroBanner
+    ?'<p class="meta">البنر الحالي:</p><img class="thumb" src="'+esc(DATA.heroBanner)+'" alt="">'
+    :'<p class="meta">لا يوجد بنر حالياً في الرئيسية.</p>';
+}
+function saveBanner(clear){
+  if(clear&&!confirm('تحذف بنر المتجر الحالي؟'))return;
+  readImageFile($('bannerFile')).then(function(image){
+    var p={action:'builderSetBanner',bannerUrl:$('bannerUrl').value.trim(),
+      heroTitle:$('bannerTitle').value,heroText:$('bannerText').value,clearBanner:!!clear};
+    if(image){p.imageBase64=image.base64;p.imageName=image.name;}
+    if(!clear&&!image&&!p.bannerUrl&&!DATA.heroBanner){
+      showMsg('ارفع صورة البنر أو حط رابطها أولاً.',false);return;
+    }
+    postBuilder(p,$('bannerSaveBtn'),function(){$('bannerFile').value='';$('bannerUrl').value='';});
+  }).catch(function(e){showMsg(e.message,false);});
+}
+syncBlockKind();syncBlockLocation();
+load(false);
+</script>
+</body>
+</html>

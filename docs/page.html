@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صفحة — متجر التميز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.google.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem('altamayuz-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');var __p=localStorage.getItem('altamayuz-palette');if(__p&&__p!=='emerald')document.documentElement.setAttribute('data-palette',__p);}catch(e){}</script>
+<style>
+:root{--bg:#f4f8f5;--card:#fff;--text:#0d2018;--muted:#5f7268;--line:#e0ece4;--accent:#047857;--accent2:#10b981;--gold:#d97706;--shadow:0 18px 44px rgba(6,60,42,.12);--grad:linear-gradient(135deg,#034e39,#047857 52%,#10b981)}
+html[data-theme="dark"]{--bg:#060f0b;--card:#0d1d15;--text:#ecfdf5;--muted:#9dbbab;--line:#1c3528;--accent:#10b981;--accent2:#34d399;--gold:#fbbf24;--shadow:0 18px 44px rgba(0,0,0,.45)}
+html[data-palette="gold"]{--accent:#b45309;--accent2:#f59e0b;--grad:linear-gradient(135deg,#92400e,#d97706 52%,#fbbf24)}
+html[data-palette="blue"]{--accent:#1d4ed8;--accent2:#38bdf8;--grad:linear-gradient(135deg,#1e3a8a,#2563eb 52%,#38bdf8)}
+html[data-palette="violet"]{--accent:#7c3aed;--accent2:#c084fc;--grad:linear-gradient(135deg,#4c1d95,#7c3aed 52%,#c084fc)}
+*{box-sizing:border-box}body{margin:0;font-family:'Tajawal',system-ui,sans-serif;background:radial-gradient(900px 460px at 88% -120px,rgba(16,185,129,.20),transparent 62%),var(--bg);color:var(--text)}
+header{background:var(--grad);color:#fff;padding:22px 18px 40px;border-radius:0 0 38px 38px;box-shadow:var(--shadow)}
+header a{color:#fff;text-decoration:none;font-weight:800}
+.wrap{max-width:900px;margin:0 auto}
+main{max-width:900px;margin:-22px auto 50px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:22px;box-shadow:var(--shadow);margin-bottom:16px;line-height:2}
+h1{margin:6px 0;font-size:clamp(24px,5vw,34px)}h2{margin:0 0 6px;font-size:21px}
+.meta{color:var(--muted);line-height:1.9;font-size:14px}
+.hero-img{width:100%;border-radius:20px;display:block;margin-bottom:16px}
+.crumbs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-weight:800}
+.crumbs a{color:var(--accent);text-decoration:none}
+.subnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.subnav a{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 16px;font-weight:800;text-decoration:none}
+.subnav a.current{background:var(--grad);color:#fff;border-color:transparent}
+.child-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px}
+.child-card{border:1px solid var(--line);border-radius:18px;padding:14px;text-decoration:none;color:var(--text);font-weight:800;background:var(--card)}
+.child-card img{width:100%;border-radius:12px;display:block;margin-bottom:10px}
+.content img{max-width:100%;height:auto;border-radius:14px}
+.content a{color:var(--accent);font-weight:700}
+.btn{display:inline-block;padding:13px 20px;border:0;border-radius:16px;background:var(--grad);color:#fff;font-weight:800;font-size:16px;margin-top:16px;text-decoration:none}
+:focus-visible{outline:3px solid rgba(16,185,129,.55);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<a href="./">← رجوع للمتجر</a>
+<h1 id="pageTitle">جاري التحميل…</h1>
+</div></header>
+<main>
+<div class="crumbs" id="crumbs"></div>
+<div class="subnav" id="subnav"></div>
+<section class="card" id="pageCard">
+<p class="meta">جاري تحميل الصفحة…</p>
+</section>
+<section class="card" id="childrenCard" style="display:none">
+<h2>صفحات داخل الصفحة دي</h2>
+<div class="child-grid" id="childrenGrid"></div>
+</section>
+</main>
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
+function $(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function jsonp(params,ok,fail){
+  var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
+  window[cb]=function(d){done=true;cleanup();if(d&&d.error)fail(new Error(d.error));else ok(d);};
+  function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
+  script.onerror=function(){if(!done){cleanup();fail(new Error('تعذّر الاتصال بالمتجر.'));}};
+  var qs=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  script.src=API_URL+'?format=jsonp&callback='+cb+(qs?'&'+qs:'');
+  document.body.appendChild(script);
+  setTimeout(function(){if(!done){cleanup();fail(new Error('انتهت مهلة الاتصال.'));}},25000);
+}
+var slug=new URLSearchParams(location.search).get('slug')||'';
+if(!slug){
+  $('pageTitle').textContent='الصفحة غير موجودة';
+  $('pageCard').innerHTML='<p class="meta">رابط الصفحة ناقص.</p><a class="btn" href="./">رجوع للمتجر</a>';
+}else{
+  jsonp({action:'builderPage',slug:slug},function(d){
+    var p=d.page;
+    document.title=p.title+' — متجر التميز';
+    $('pageTitle').textContent=p.title;
+    var crumbs='<a href="./">المتجر</a>';
+    if(d.parent)crumbs+=' <span>←</span> <a href="page.html?slug='+encodeURIComponent(d.parent.slug)+'">'+esc(d.parent.title)+'</a>';
+    crumbs+=' <span>←</span> <span>'+esc(p.title)+'</span>';
+    $('crumbs').innerHTML=crumbs;
+    if(d.siblings&&d.siblings.length>1){
+      $('subnav').innerHTML=d.siblings.map(function(s){
+        return '<a href="page.html?slug='+encodeURIComponent(s.slug)+'"'+(s.slug===p.slug?' class="current"':'')+'>'+esc(s.title)+'</a>';
+      }).join('');
+    }
+    $('pageCard').innerHTML=
+      (p.imageUrl?'<img class="hero-img" src="'+esc(p.imageUrl)+'" alt="">':'')+
+      '<div class="content">'+(p.content||'<p class="meta">لا يوجد محتوى بعد.</p>')+'</div>';
+    if(d.children&&d.children.length){
+      $('childrenCard').style.display='block';
+      $('childrenGrid').innerHTML=d.children.map(function(c){
+        return '<a class="child-card" href="page.html?slug='+encodeURIComponent(c.slug)+'">'+
+          (c.imageUrl?'<img src="'+esc(c.imageUrl)+'" alt="" loading="lazy" decoding="async">':'')+
+          esc(c.title)+'</a>';
+      }).join('');
+    }
+  },function(e){
+    $('pageTitle').textContent='الصفحة غير موجودة';
+    $('pageCard').innerHTML='<p class="meta">'+esc(e.message)+'</p><a class="btn" href="./">رجوع للمتجر</a>';
+  });
+}
+</script>
+<script src="builder-inject.js" defer></script>
+</body>
+</html>
