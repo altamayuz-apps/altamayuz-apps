@@ -63,6 +63,32 @@
   .shots img{height:230px;border-radius:16px;border:1px solid var(--line)}
   .full{width:100%}
   #toast{position:fixed;bottom:18px;right:18px;left:18px;max-width:520px;margin:auto;background:#111827;color:#fff;padding:13px 16px;border-radius:14px;display:none;z-index:60;line-height:1.7}
+
+  /* تجميل متجر التميز */
+  :root{--bg:#f7faf8;--card:#ffffff;--text:#10231a;--muted:#64756c;--line:#e3eee8;--accent:#047857;--gold:#f59e0b}
+  body.dark{--bg:#07130e;--card:#0e2118;--text:#ecfdf5;--muted:#a7c4b5;--line:#1d3a2c;--accent:#10b981}
+  body{background:radial-gradient(900px 420px at 85% -80px,rgba(16,185,129,.18),transparent 60%),var(--bg)}
+  header{background:linear-gradient(135deg,#052e22,#047857 55%,#10b981);border-radius:0 0 34px 34px;box-shadow:0 18px 40px rgba(4,120,87,.25)}
+  header:after{background:rgba(245,158,11,.35)}
+  .hero .logo{border-radius:26px;background:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 14px 30px rgba(0,0,0,.18);backdrop-filter:blur(6px)}
+  .hero h1{letter-spacing:-.5px;text-shadow:0 3px 18px rgba(0,0,0,.22)}
+  .theme{border-radius:999px;transition:.2s}.theme:hover{transform:translateY(-1px);background:rgba(255,255,255,.28)}
+  .toolbar{border-radius:24px;box-shadow:0 14px 34px rgba(6,78,59,.08)}
+  input,select{border-radius:16px;transition:.2s}input:focus,select:focus{outline:3px solid rgba(16,185,129,.25);border-color:var(--accent)}
+  .tab,.chip{transition:.2s}.tab:hover,.chip:hover{transform:translateY(-1px);border-color:var(--accent)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+  .card{border-radius:26px;padding:18px;box-shadow:0 12px 30px rgba(6,78,59,.07);transition:transform .22s,box-shadow .22s}
+  .card:hover{transform:translateY(-5px);box-shadow:0 22px 44px rgba(6,78,59,.14)}
+  .icon,.fallback{width:84px;height:84px;border-radius:24px;box-shadow:0 10px 24px rgba(6,78,59,.16)}
+  .fallback{background:linear-gradient(135deg,#047857,#10b981)}
+  .pill{background:#ecfdf5;color:#047857}.pill.free{background:#dcfce7;color:#15803d}
+  .download{background:linear-gradient(135deg,#047857,#10b981);border-radius:16px;box-shadow:0 10px 22px rgba(4,120,87,.28);transition:.2s}
+  .download:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 14px 28px rgba(4,120,87,.36)}
+  .details{border-radius:16px;transition:.2s}.details:hover{background:#ecfdf5}
+  .sheet{border-radius:28px 28px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.25)}
+  @media(min-width:760px){.sheet{border-radius:28px}}
+  footer{border:0}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}.hero{padding:30px 0 26px}.card{border-radius:22px}}
 </style>
 </head>
 <body>
