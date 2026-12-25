@@ -258,6 +258,23 @@ header,main,footer{position:relative;z-index:1}
  .card,.card .icon,.card .fallback,.app-hero .icon,#advLoader .adv-logo,#advLoader .adv-ring,#advLoader .adv-bar i{animation:none!important;transition:none!important}
  .card:hover .icon,.card:hover .fallback{transform:none}}
 /*/ADV-DESIGN-CSS*/
+/* ===== Android-first redesign 2026-12-25 (local preview) ===== */
+@media(max-width:700px){
+ body{animation:none!important;transform:none!important}
+ html,body{overflow-x:clip!important;max-width:100%}
+ body{padding-bottom:24px}
+ main,.wrap{padding-left:12px!important;padding-right:12px!important}
+ .card,.panel,.sheet{padding:16px!important;border-radius:22px!important}
+ input,select,textarea{font-size:16px!important;min-height:54px!important;width:100%}
+ button,.download,.details{min-height:54px!important;font-size:16px}
+ .facts{grid-template-columns:1fr 1fr!important}
+ .shots img{height:240px!important;max-width:78vw!important}
+ .rail{display:grid!important;grid-template-columns:1fr;gap:12px;overflow:visible!important}
+ .rail .card,.sim-card{min-width:0!important;max-width:none!important;width:100%}
+ h1{font-size:28px!important;line-height:1.4}
+ .app-hero{padding:16px!important;border-radius:24px!important}
+ .app-hero .icon,.app-hero .fallback{width:84px!important;height:84px!important}
+}
 </style>
 
 <!--ADV-DESIGN-HEAD--><script>try{var __p=localStorage.getItem('altamayuz-palette');if(__p&&__p!=='emerald')document.documentElement.setAttribute('data-palette',__p);}catch(e){}</script><!--/ADV-DESIGN-HEAD-->
