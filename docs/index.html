@@ -609,7 +609,7 @@ header,main,footer{position:relative;z-index:1}
 <div id="maintenanceBox" style="display:none;position:fixed;inset:0;z-index:90;background:rgba(3,35,26,.94);color:#fff;align-items:center;justify-content:center;padding:22px;text-align:center"><div style="max-width:520px"><div style="font-size:54px">🛠️</div><h2 id="maintenanceTitle">المتجر في صيانة مؤقتة</h2><p id="maintenanceText" style="line-height:2"></p><a href="login.html?v=3" style="color:#6ee7b7;font-weight:800">دخول المدير</a></div></div>
 
 <script>
-var state = { settings: {}, apps: [], type: 'الكل', category: 'الكل' };
+var state = { settings: {}, apps: [], type: 'الكل', category: 'الكل', loaded: false };
 
 var API_URL = 'https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
 function jsonp(params, onSuccess, onFailure) {
@@ -794,6 +794,11 @@ function compatBadge(a){
   return '<span class="pill" style="background:'+bg+';color:'+color+'">'+label+'</span>';
 }
 function render() {
+  if (!state.loaded) {
+    $('notice').style.display = 'block';
+    $('notice').textContent = 'جاري تحميل التطبيقات…';
+    return;
+  }
   renderPremium();
   var apps = visibleApps();
   $('notice').style.display = apps.length ? 'none' : 'block';
@@ -886,20 +891,41 @@ try {
   if (localStorage.getItem('altamayuz-theme') === 'dark') toggleTheme();
 } catch (e) {}
 
-jsonp({}, function (data) {
-    applySettings(data.settings || {});
-    state.apps = data.apps || [];
-    renderCategories();
-    if (data.setupRequired) {
-      $('notice').style.display = 'block';
-      $('notice').textContent = data.message || 'المتجر قيد الإعداد.';
-      $('grid').innerHTML = '';
-      return;
-    }
-    render();
-  }, function (err) {
-    $('notice').textContent = 'تعذّر تحميل المتجر حالياً. جرّب تحديث الصفحة بعد قليل.';
-  });
+function applyCatalog(data) {
+  applySettings(data.settings || {});
+  state.apps = data.apps || [];
+  state.loaded = true;
+  renderCategories();
+  if (data.setupRequired) {
+    $('notice').style.display = 'block';
+    $('notice').textContent = data.message || 'المتجر قيد الإعداد.';
+    $('grid').innerHTML = '';
+    return;
+  }
+  render();
+}
+(function loadCatalog() {
+  try {
+    var cached = JSON.parse(localStorage.getItem('altamayuz-catalog-cache') || 'null');
+    if (cached && cached.apps && cached.apps.length) applyCatalog(cached);
+  } catch (e) {}
+  var attempt = 0;
+  (function tryLoad() {
+    attempt++;
+    jsonp({}, function (data) {
+      try { localStorage.setItem('altamayuz-catalog-cache', JSON.stringify(data)); } catch (e) {}
+      applyCatalog(data);
+    }, function (err) {
+      if (attempt < 3) { setTimeout(tryLoad, attempt * 2000); return; }
+      if (!state.loaded) {
+        state.loaded = true;
+        $('notice').style.display = 'block';
+        $('notice').textContent = 'تعذّر تحميل المتجر حالياً. جرّب تحديث الصفحة بعد قليل.';
+        $('grid').innerHTML = '';
+      }
+    });
+  })();
+})();
 
 var ADMIN_URL = 'master.html';
 var authMode = 'login';
