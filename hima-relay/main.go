@@ -125,9 +125,19 @@ func (rm *room) subscribe(kind string) (chan []byte, func(), bool) {
 	}, true
 }
 
+// alias is a permanent extra viewer code for a room: it never expires
+// on its own; only the camera owner deletes it (DELETE /relay/alias),
+// which closes done and cuts every stream opened through it at once.
+type alias struct {
+	target  *room
+	keyHash [sha256.Size]byte
+	done    chan struct{}
+}
+
 type server struct {
 	mu       sync.Mutex
 	rooms    map[string]*room
+	aliases  map[string]*alias
 	idle     time.Duration
 	maxRooms int
 }
@@ -148,6 +158,12 @@ func (s *server) cleanupLoop(ctx context.Context) {
 				if idle {
 					delete(s.rooms, code)
 					close(rm.done) // ينهي بثوث المشاهدين المتصلين
+					for ac, al := range s.aliases {
+						if al.target == rm {
+							delete(s.aliases, ac)
+							close(al.done)
+						}
+					}
 					log.Printf("room expired (idle)")
 				}
 			}
@@ -200,38 +216,101 @@ func cleanName(s string) string {
 
 // auth يتحقق من رمز الغرفة والمفتاح. touchCamera=true لطلبات الكاميرا
 // حتى تُحسب الغرفة نشطة ولا تُحذف وهي تعمل.
-func (s *server) auth(w http.ResponseWriter, r *http.Request, touchCamera bool) (*room, bool) {
+func (s *server) auth(w http.ResponseWriter, r *http.Request, touchCamera bool) (*room, <-chan struct{}, bool) {
 	code := r.URL.Query().Get("room")
 	if !validRoomCode(code) {
 		writeErr(w, http.StatusBadRequest, "room must be 6 digits")
-		return nil, false
+		return nil, nil, false
 	}
 	key := requestKey(r)
 	if key == "" || len(key) > maxKeyBytes {
 		writeErr(w, http.StatusUnauthorized, "wrong key")
-		return nil, false
+		return nil, nil, false
 	}
 	s.mu.Lock()
 	rm, ok := s.rooms[code]
+	var al *alias
+	if !ok {
+		al, ok = s.aliases[code]
+		if ok {
+			rm = al.target
+		}
+	}
 	s.mu.Unlock()
 	if !ok {
 		writeJSON(w, http.StatusNotFound, map[string]any{
 			"ok": false, "error": "room not found", "online": false,
 		})
-		return nil, false
+		return nil, nil, false
 	}
 	h := sha256.Sum256([]byte(key))
+	want := rm.keyHash
+	if al != nil {
+		want = al.keyHash
+	}
 	rm.mu.Lock()
-	match := subtle.ConstantTimeCompare(h[:], rm.keyHash[:]) == 1
-	if match && touchCamera {
+	match := subtle.ConstantTimeCompare(h[:], want[:]) == 1
+	if match && touchCamera && al == nil {
 		rm.lastCamera = time.Now()
 	}
 	rm.mu.Unlock()
 	if !match {
 		writeErr(w, http.StatusUnauthorized, "wrong key")
-		return nil, false
+		return nil, nil, false
 	}
-	return rm, true
+	if al != nil {
+		return rm, al.done, true
+	}
+	return rm, nil, true
+}
+
+// aliasHandler: POST creates the owner's permanent viewer code for the
+// room (same internet password), DELETE removes it and cuts its streams.
+func (s *server) aliasHandler(w http.ResponseWriter, r *http.Request) {
+	rm, _, ok := s.auth(w, r, true)
+	if !ok {
+		return
+	}
+	// Only the main room code may manage aliases, never an alias itself.
+	if _, isRoom := func() (*room, bool) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		v, exists := s.rooms[r.URL.Query().Get("room")]
+		return v, exists
+	}(); !isRoom {
+		writeErr(w, http.StatusForbidden, "main code only")
+		return
+	}
+	ac := r.URL.Query().Get("alias")
+	if !validRoomCode(ac) || ac == r.URL.Query().Get("room") {
+		writeErr(w, http.StatusBadRequest, "alias must be another 6 digits")
+		return
+	}
+	key := requestKey(r)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r.Method == http.MethodDelete {
+		if al, exists := s.aliases[ac]; exists && al.target == rm {
+			delete(s.aliases, ac)
+			close(al.done) // يقطع بث المشاهد المتصل بالكود الدائم فوراً
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "alias": ac, "cut": true})
+		return
+	}
+	if _, exists := s.rooms[ac]; exists {
+		writeErr(w, http.StatusConflict, "alias code already a room")
+		return
+	}
+	if old, exists := s.aliases[ac]; exists {
+		if old.target == rm {
+			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "alias": ac, "created": false})
+			return
+		}
+		writeErr(w, http.StatusConflict, "alias code in use")
+		return
+	}
+	s.aliases[ac] = &alias{target: rm, keyHash: sha256.Sum256([]byte(key)), done: make(chan struct{})}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "alias": ac, "created": true})
 }
 
 func readLimited(w http.ResponseWriter, r *http.Request, max int64) ([]byte, bool) {
@@ -295,6 +374,11 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 	h := sha256.Sum256([]byte(key))
 
 	s.mu.Lock()
+	if _, isAlias := s.aliases[code]; isAlias {
+		s.mu.Unlock()
+		writeErr(w, http.StatusConflict, "code is a viewer alias")
+		return
+	}
 	rm, exists := s.rooms[code]
 	if !exists {
 		if len(s.rooms) >= s.maxRooms {
@@ -329,7 +413,7 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) postFrame(w http.ResponseWriter, r *http.Request) {
-	rm, ok := s.auth(w, r, true)
+	rm, _, ok := s.auth(w, r, true)
 	if !ok {
 		return
 	}
@@ -355,7 +439,7 @@ func (s *server) postFrame(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) stream(w http.ResponseWriter, r *http.Request) {
-	rm, ok := s.auth(w, r, false)
+	rm, aliasDone, ok := s.auth(w, r, false)
 	if !ok {
 		return
 	}
@@ -413,6 +497,8 @@ func (s *server) stream(w http.ResponseWriter, r *http.Request) {
 			return
 		case <-rm.done:
 			return
+		case <-aliasDone:
+			return
 		case jpeg := <-ch:
 			if !send(jpeg) {
 				return
@@ -434,7 +520,7 @@ func (s *server) stream(w http.ResponseWriter, r *http.Request) {
 func (s *server) postPCM(kind string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// صوت الكاميرا نشاط كاميرا، وكلام المشاهد ليس كذلك.
-		rm, ok := s.auth(w, r, kind == "audio")
+		rm, _, ok := s.auth(w, r, kind == "audio")
 		if !ok {
 			return
 		}
@@ -466,7 +552,7 @@ func (s *server) postPCM(kind string) http.HandlerFunc {
 func (s *server) wavStream(kind string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		isCamera := kind == "talk"
-		rm, ok := s.auth(w, r, isCamera)
+		rm, aliasDone, ok := s.auth(w, r, isCamera)
 		if !ok {
 			return
 		}
@@ -500,6 +586,8 @@ func (s *server) wavStream(kind string) http.HandlerFunc {
 			case <-r.Context().Done():
 				return
 			case <-rm.done:
+				return
+			case <-aliasDone:
 				return
 			case pcm := <-ch:
 				if _, err := w.Write(pcm); err != nil {
@@ -541,7 +629,7 @@ func validAction(a string) bool {
 }
 
 func (s *server) postCmd(w http.ResponseWriter, r *http.Request) {
-	rm, ok := s.auth(w, r, false)
+	rm, _, ok := s.auth(w, r, false)
 	if !ok {
 		return
 	}
@@ -566,7 +654,7 @@ func (s *server) postCmd(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) getCmds(w http.ResponseWriter, r *http.Request) {
-	rm, ok := s.auth(w, r, true)
+	rm, _, ok := s.auth(w, r, true)
 	if !ok {
 		return
 	}
@@ -581,7 +669,7 @@ func (s *server) getCmds(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) postStatus(w http.ResponseWriter, r *http.Request) {
-	rm, ok := s.auth(w, r, true)
+	rm, _, ok := s.auth(w, r, true)
 	if !ok {
 		return
 	}
@@ -606,7 +694,7 @@ func (s *server) postStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) getStatus(w http.ResponseWriter, r *http.Request) {
-	rm, ok := s.auth(w, r, false)
+	rm, _, ok := s.auth(w, r, false)
 	if !ok {
 		return
 	}
@@ -669,7 +757,7 @@ func (rec *statusRecorder) Flush() {
 func middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "X-Hima-Key, Content-Type")
 		w.Header().Set("Access-Control-Max-Age", "86400")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -708,6 +796,7 @@ func main() {
 
 	s := &server{
 		rooms:    make(map[string]*room),
+		aliases:  make(map[string]*alias),
 		idle:     time.Duration(idleMin) * time.Minute,
 		maxRooms: maxRooms,
 	}
@@ -726,6 +815,8 @@ func main() {
 	mux.HandleFunc("GET /relay/talk.wav", s.wavStream("talk"))
 	mux.HandleFunc("POST /relay/status", s.postStatus)
 	mux.HandleFunc("GET /relay/status", s.getStatus)
+	mux.HandleFunc("POST /relay/alias", s.aliasHandler)
+	mux.HandleFunc("DELETE /relay/alias", s.aliasHandler)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "not found")
 	})
