@@ -1,0 +1,18 @@
+# نشر Hima Security Relay على Render (الخطة المجانية)
+# المجلد داخل مستودع altamayuz-apps/altamayuz-apps باسم hima-relay/
+# يدوياً في Render: New + -> Web Service -> اختر المستودع ->
+#   Root Directory: hima-relay  |  Runtime: Docker  |  Plan: Free
+# أو Blueprint إن نُسخ هذا الملف إلى جذر المستودع.
+services:
+  - type: web
+    name: hima-relay
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: hima-relay
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      # Render يضع PORT تلقائياً؛ لا تثبّته هنا.
+      - key: ROOM_IDLE_MINUTES
+        value: "10"
