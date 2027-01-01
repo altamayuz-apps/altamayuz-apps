@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تفاصيل التطبيق — متجر التميز</title>
 <meta name="description" id="metaDesc" content="تفاصيل التطبيق في متجر التميز">
@@ -526,7 +527,7 @@ function loadReviews(){
   jsonp({action:'reviews',appId:appId},renderReviews,function(){$('reviewsBox').innerHTML='<h2>التقييم والتعليقات</h2><p class="meta">تعذّر تحميل التقييمات.</p>';});
 }
 function downloadApp(){
-  jsonp({action:'download',id:appId},function(r){var u=r&&(r.downloadUrl||r.url);if(u)location.href=u;else toast('رابط التحميل غير متوفر.');},
+  jsonp({action:'download',id:appId},function(r){var u=r&&(r.downloadUrl||r.url);if(u&&/^https:\/\//i.test(u))location.href=u;else toast('رابط التحميل غير متوفر.');},
     function(){toast('تعذّر بدء التحميل.');});
 }
 

@@ -10,7 +10,7 @@
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function targetMatches(b) {
     var t = String(b.targetPage || 'all').toLowerCase();
@@ -119,7 +119,7 @@
       } else if (b.kind === 'link') {
         var lm = {};
         try { lm = JSON.parse(b.code || '{}'); } catch (e) { lm = {}; }
-        if (!lm.url || !lm.text) return;
+        if (!lm.text || !(/^(https:\/\/|page\.html\?slug=[a-z0-9-]+$|[a-z0-9_-]+\.html(\?[a-z0-9_=&%-]*)?$)/i.test(lm.url || ''))) return;
         var color = /^#[0-9a-fA-F]{6}$/.test(lm.color || '') ? lm.color : '';
         var style = lm.style === 'text'
           ? 'font-weight:800;text-decoration:underline' + (color ? ';color:' + color : '')
@@ -131,12 +131,12 @@
       } else if (b.kind === 'image' || b.kind === 'banner') {
         var meta = {};
         try { meta = JSON.parse(b.code || '{}'); } catch (e) { meta = {}; }
-        if (!meta.src) return;
+        if (!/^https:\/\//i.test(meta.src || '')) return;
         var inner = '<img src="' + esc(meta.src) + '" alt="' + esc(meta.alt || '') +
           '" loading="lazy" decoding="async" style="width:100%;display:block;border-radius:' +
           (b.kind === 'banner' ? '26px' : '18px') + '">';
         if (meta.text) inner += '<div style="font-weight:800;font-size:18px;line-height:1.9;padding:12px 4px 0">' + esc(meta.text) + '</div>';
-        wrap.innerHTML = meta.link
+        wrap.innerHTML = (/^(https:\/\/|page\.html\?slug=[a-z0-9-]+$|[a-z0-9_-]+\.html(\?[a-z0-9_=&%-]*)?$)/i.test(meta.link || ''))
           ? '<a href="' + esc(meta.link) + '" style="display:block;text-decoration:none;color:inherit">' + inner + '</a>'
           : inner;
         wrap.style.cssText = 'margin:16px auto;max-width:900px;padding:0 14px';

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>صفحة هبوط — متجر التميز</title>
 <meta name="description" content="صفحة هبوط تسويقية لعمل من متجر التميز: الوصف واللقطات والتحميل المباشر.">
@@ -152,7 +153,7 @@ function downloadApp(){
   jsonp({action:'download',id:APP.id},function(d){
     btn.disabled=false;btn.textContent=downloadLabel(APP);
     showMsg('بدأ التحميل. لو ما بدأ، اضغط الزر تاني.',true);
-    window.location.href=d.downloadUrl;
+    if (/^https:\/\//i.test(d.downloadUrl || '')) window.location.href=d.downloadUrl;
   },function(e){
     btn.disabled=false;btn.textContent=downloadLabel(APP);showMsg(e.message,false);
   });

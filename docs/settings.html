@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>حسابي / الضبط — متجر التميز</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -317,7 +318,7 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
     <label for="currentPassword">كلمة المرور الحالية</label>
     <input id="currentPassword" type="password" autocomplete="current-password" placeholder="الحالية">
     <label for="newPassword">كلمة المرور الجديدة</label>
-    <input id="newPassword" type="password" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+    <input id="newPassword" type="password" autocomplete="new-password" placeholder="10 أحرف على الأقل">
     <label for="confirmPassword">تأكيد كلمة المرور الجديدة</label>
     <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="اكتبها تاني">
     <button class="download" id="savePassword" type="button">تغيير كلمة المرور</button>
@@ -429,7 +430,7 @@ $('savePassword').addEventListener('click',async function(){
   var current=$('currentPassword').value,next=$('newPassword').value,confirm=$('confirmPassword').value;
   if(!u||!u.sessionToken){showMsg('passMsg','سجل خروجك ودخولك من جديد أولاً.');return;}
   if(!current){showMsg('passMsg','أدخل كلمة المرور الحالية.');return;}
-  if(next.length<6){showMsg('passMsg','كلمة المرور الجديدة 6 أحرف على الأقل.');return;}
+  if(next.length<10){showMsg('passMsg','كلمة المرور الجديدة 10 أحرف على الأقل.');return;}
   if(next!==confirm){showMsg('passMsg','تأكيد كلمة المرور ما مطابق للجديدة.');return;}
   if(next===current){showMsg('passMsg','كلمة المرور الجديدة نفس الحالية. اختر كلمة مختلفة.');return;}
   $('savePassword').disabled=true;showMsg('passMsg','جاري التغيير…',true);

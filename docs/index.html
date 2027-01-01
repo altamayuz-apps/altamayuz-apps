@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>متجر التميز</title>
 <meta name="description" content="متجر التميز — تطبيقات وألعاب تعليمية وعملية، جاهزة للتحميل">
@@ -671,7 +672,7 @@ function applySettings(s) {
   var contact = [];
   if (s.whatsapp) {
     var digits = String(s.whatsapp).replace(/[^\d]/g, '');
-    if (digits) contact.push('<a target="_blank" rel="noopener" href="https://wa.me/' + esc(digits) + '">واتساب</a>');
+    if (digits) contact.push('<a target="_blank" rel="noopener noreferrer" href="https://wa.me/' + esc(digits) + '">واتساب</a>');
   }
   if (s.email) contact.push('<a href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a>');
   $('contact').innerHTML = contact.join('');
@@ -717,7 +718,7 @@ function renderMasterBanners(banners) {
       + (b.text ? '<div style="font-weight:800;font-size:18px;line-height:1.9;padding:' + (b.image ? '12px 4px 0' : '0') + '">' + esc(b.text) + '</div>' : '');
     var style = 'display:block;margin:0 0 16px;padding:18px;border-radius:26px;color:#fff;text-decoration:none;background:var(--grad);box-shadow:var(--shadow)';
     return b.link
-      ? '<a href="' + esc(b.link) + '" target="_blank" rel="noopener" style="' + style + '">' + inner + '</a>'
+      ? '<a href="' + esc(b.link) + '" target="_blank" rel="noopener noreferrer" style="' + style + '">' + inner + '</a>'
       : '<div style="' + style + '">' + inner + '</div>';
   }).join('');
 }
@@ -869,7 +870,8 @@ function downloadApp(id) {
   var win = window.open('', '_blank');
   if (win) win.document.write('<p style="font-family:sans-serif;text-align:center;padding:40px">جاري تجهيز التحميل…</p>');
   jsonp({action:'download', id:id}, function (r) {
-      if (win) win.location.href = r.downloadUrl;
+      if (!/^https:\/\//i.test(r.downloadUrl || '')) { if (win) win.close(); toast('رابط التحميل غير صالح.'); return; }
+      if (win) { win.opener = null; win.location.href = r.downloadUrl; }
       else window.location.href = r.downloadUrl;
       var app = state.apps.filter(function (x) { return x.id === id; })[0];
       if (app) app.downloads = r.downloads;
@@ -989,7 +991,7 @@ async function submitAuth() {
   var name = $('authName').value.trim();
   var email = $('authEmail').value.trim().toLowerCase();
   var password = $('authPassword').value;
-  if (!email || password.length < 6) { toast('أدخل البريد وكلمة مرور من 6 أحرف على الأقل.'); return; }
+  if (!email || password.length < 6 || (authMode === 'register' && password.length < 10)) { toast(authMode === 'register' ? 'أدخل البريد وكلمة مرور جديدة من 10 أحرف على الأقل.' : 'أدخل البريد وكلمة المرور.'); return; }
   if (authMode === 'register' && !name) { toast('أدخل الاسم.'); return; }
   $('authSubmit').disabled = true;
   try {

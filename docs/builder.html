@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لوحة تحكم البناء BUILDER — متجر التميز</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -628,7 +629,7 @@ function previewBlock(){
     var st=$('blockLinkStyle').value==='button'
       ?'display:inline-block;padding:12px 26px;border-radius:999px;font-weight:800;text-decoration:none;color:#fff;background:'+(col||'#047857')
       :'font-weight:800;text-decoration:underline'+(col?';color:'+col:'');
-    box.innerHTML='<a href="'+esc(lu)+'" target="'+$('blockLinkTarget').value+'" rel="noopener" style="'+st+'">'+esc(lt)+'</a>';
+    box.innerHTML='<a href="'+esc(lu)+'" target="'+$('blockLinkTarget').value+'" rel="noopener noreferrer" style="'+st+'">'+esc(lt)+'</a>';
     return;
   }
   if(kind==='iframe'){
@@ -679,7 +680,7 @@ function renderPages(){
       (p.parentSlug?'<span class="pill">داخل: '+esc(bySlug[p.parentSlug]?bySlug[p.parentSlug].title:p.parentSlug)+'</span>':'')+
       (p.enabled?'<span class="pill">منشورة</span>':'<span class="pill off">موقوفة</span>')+'</div>'+
       '<div class="actions">'+
-      '<a class="btn small ghost" href="page.html?slug='+encodeURIComponent(p.slug)+'" target="_blank" rel="noopener">👁️ فتح الصفحة</a>'+
+      '<a class="btn small ghost" href="page.html?slug='+encodeURIComponent(p.slug)+'" target="_blank" rel="noopener noreferrer">👁️ فتح الصفحة</a>'+
       '<button type="button" class="btn small ghost" onclick="editPage('+i+')">✏️ تعديل</button>'+
       '<button type="button" class="btn small ghost" onclick="togglePage('+i+')">'+(p.enabled?'⏸️ إيقاف':'▶️ نشر')+'</button>'+
       '<button type="button" class="btn small ghost" onclick="movePage('+i+',-1)">⬆️ رفع</button>'+
