@@ -290,6 +290,45 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 .admin-bottomnav a.active{background:var(--grad);color:#fff;box-shadow:0 10px 22px rgba(4,120,87,.38)}
 @media(max-width:420px){.admin-bottomnav a{font-size:10px;padding:7px 1px}.admin-bottomnav svg{width:20px;height:20px}}
 @media(prefers-reduced-motion:reduce){.admin-bottomnav a{transition:none}}
+
+/*PRO-DESIGN-20270101*/
+:root{--bg:#eef1f7;--card:#fff;--text:#101828;--muted:#5b6b82;--line:#e2e7f2;--accent:#102a56;--accent2:#1b4486;--gold:#b58a12;--gold2:#d4af37;--glass:#fff;--glass-line:#e6eaf3;--shadow:0 6px 20px rgba(16,24,40,.07);--shadow-lg:0 16px 36px rgba(7,18,43,.18);--grad:linear-gradient(150deg,#07122b,#102a56 58%,#173a75);--grad-gold:linear-gradient(145deg,#d4af37,#f0cd63);--radius:20px;--adv-glow:rgba(212,175,55,.16)}
+html[data-theme="dark"] body,body.dark,html[data-theme="dark"]{--bg:#07122b;--card:#102a56;--text:#fff;--muted:#c7d2e8;--line:#294a7d;--accent:#ffd94d;--accent2:#d4af37;--gold:#ffd94d;--glass:#102a56;--glass-line:#294a7d;--shadow:0 8px 24px rgba(0,0,0,.35);--shadow-lg:0 18px 40px rgba(0,0,0,.5)}
+body{background:var(--bg)!important;color:var(--text)!important;animation:none!important}
+body:before{background:radial-gradient(700px 360px at 88% -100px,rgba(212,175,55,.18),transparent 62%)!important}
+header:before{background:radial-gradient(420px 220px at 85% -60px,rgba(212,175,55,.28),transparent 65%)!important}
+header,.spotlight,.app-hero{background:linear-gradient(150deg,#07122b,#102a56 58%,#173a75)!important;color:#fff!important;border-radius:0 0 28px 28px!important;box-shadow:0 14px 34px rgba(7,18,43,.28)!important}
+.hero h1{color:#fff!important;background:none!important;-webkit-text-fill-color:#fff}
+.hero p,.spotlight .meta,.app-hero .meta{color:#d7e0f2!important}
+#authBtn{background:#d4af37!important;color:#07122b!important;border:0!important;font-weight:900}
+#bigAuthBtn{background:linear-gradient(145deg,#d4af37,#f0cd63)!important;color:#07122b!important;box-shadow:0 10px 24px rgba(212,175,55,.35)!important}
+.toolbar,.card,.sheet,.empty,.notice,.panel,.accountbar{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:20px!important;box-shadow:var(--shadow)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.card{animation:none!important}.card:hover{transform:translateY(-3px)}
+.download,.tab.active,.chip.active,.settings-link,.bottomnav .active{background:#102a56!important;color:#fff!important;box-shadow:0 8px 20px rgba(16,42,86,.28)!important}
+html[data-theme="dark"] .download,body.dark .download{background:#d4af37!important;color:#07122b!important}
+.details{border-color:#102a56!important;color:#102a56!important;background:transparent!important}
+html[data-theme="dark"] .details,body.dark .details{border-color:#ffd94d!important;color:#ffd94d!important}
+input,select,textarea{background:var(--card)!important;color:var(--text)!important;border:1.5px solid var(--line)!important;border-radius:14px!important}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(212,175,55,.35)!important;border-color:#d4af37!important}
+.tab,.chip,.feat-btn{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+.fallback{background:linear-gradient(145deg,#102a56,#2b5aa8)!important;color:#ffd94d!important}
+.pill{background:#eef2ff!important;color:#102a56!important}.pill.free{background:#dcfae6!important;color:#067647!important}
+.bottomnav{background:rgba(7,18,43,.97)!important;border:1px solid rgba(212,175,55,.35)!important;border-radius:20px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.bottomnav button,.bottomnav a{color:#c7d2e8!important}.bottomnav .active{color:#ffd94d!important;background:rgba(212,175,55,.16)!important;box-shadow:none!important}
+#advLoader{background:linear-gradient(150deg,#07122b,#173a75)!important}
+.pro-media{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 4px}
+.pro-mbtn{border:0;border-radius:20px;padding:16px 14px;text-align:right;color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(7,18,43,.20);font:inherit;min-height:104px}
+.pro-mbtn.video{background:linear-gradient(145deg,#7a1020,#b91c3a)}.pro-mbtn.music{background:linear-gradient(145deg,#0b5c46,#12936f)}
+.pro-mbtn i{font-style:normal;font-size:28px;display:block;line-height:1.2}.pro-mbtn b{font-size:17px;display:block;margin-top:6px}.pro-mbtn span{font-size:12px;opacity:.92;line-height:1.8;display:block}
+.pro-sec{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow);scroll-margin-top:14px}
+.pro-sec h2{margin:0;font-size:18px}.pro-sec p{color:var(--muted);line-height:1.9;margin:6px 0 12px}
+.pro-empty{border:1.5px dashed var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--muted);line-height:1.9}
+.pro-upload{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;border-radius:13px;background:#d4af37;color:#07122b;text-decoration:none;font-weight:900;margin-top:10px}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr!important;gap:10px!important}.card{padding:12px!important}.card .icon,.card .fallback{width:58px!important;height:58px!important;border-radius:15px!important}.card h2{font-size:14px!important;line-height:1.6}.card .desc{display:none!important}.buttons{grid-template-columns:1fr!important}.download,.details{min-height:46px!important;font-size:14px!important}.mini-actions{display:none!important}}
+@media(max-width:380px){.grid{grid-template-columns:1fr!important}}
+header:after{width:220px!important;height:220px!important;background:radial-gradient(circle,rgba(212,175,55,.32),transparent 70%)!important;left:-80px!important;top:-110px!important}
+#submit{background:#102a56!important;color:#fff!important}.switch a,.back a{color:#b58a12!important}
+/*/PRO-DESIGN-20270101*/
 </style>
 
 <!--ADV-DESIGN-HEAD--><script>try{var __p=localStorage.getItem('altamayuz-palette');if(__p&&__p!=='emerald')document.documentElement.setAttribute('data-palette',__p);}catch(e){}</script><!--/ADV-DESIGN-HEAD-->
