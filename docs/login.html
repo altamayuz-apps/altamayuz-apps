@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تسجيل الدخول — متجر التميز</title>
@@ -365,15 +368,15 @@ function render(){
 }
 $('switch').addEventListener('click',function(e){e.preventDefault();mode=(mode==='forgot'||mode==='reset')?'login':mode==='login'?'register':'login';render();});
 $('forgot').addEventListener('click',function(e){e.preventDefault();mode='forgot';render();});
-function jsonp(params,onSuccess,onFailure){
+function jsonp(params,onSuccess,onFailure,retried){
   var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
   window[cb]=function(data){done=true;cleanup();if(data&&data.error)onFailure(new Error(data.error));else onSuccess(data);};
   function cleanup(){delete window[cb];if(script.parentNode)script.parentNode.removeChild(script);}
-  script.onerror=function(){if(!done){cleanup();onFailure(new Error('تعذّر الاتصال. جرّب تاني.'));}};
+  script.onerror=function(){if(!done){cleanup();if(!retried){jsonp(params,onSuccess,onFailure,true);}else onFailure(new Error('تعذّر الاتصال. جرّب تاني.'));}};
   var qs=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
-  script.src=API_URL+'?format=jsonp&callback='+cb+'&'+qs;
+  script.src=API_URL+'?format=jsonp&callback='+cb+'&_='+Date.now()+'&'+qs;
   document.body.appendChild(script);
-  setTimeout(function(){if(!done){cleanup();onFailure(new Error('انتهت مهلة الاتصال. جرّب تاني.'));}},25000);
+  setTimeout(function(){if(!done){cleanup();if(!retried){jsonp(params,onSuccess,onFailure,true);}else onFailure(new Error('انتهت مهلة الاتصال. جرّب تاني.'));}},60000);
 }
 async function sha256(text){
   if(window.crypto&&crypto.subtle){
