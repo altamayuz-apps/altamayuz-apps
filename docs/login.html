@@ -330,8 +330,15 @@ header:after{width:220px!important;height:220px!important;background:radial-grad
   </div>
   <label for="email">البريد الإلكتروني</label>
   <input id="email" type="email" autocomplete="email" placeholder="example@mail.com">
-  <label for="password">كلمة المرور</label>
+  <div id="passwordRow">
+  <label for="password" id="passwordLabel">كلمة المرور</label>
   <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+  </div>
+  <div id="confirmRow" style="display:none">
+    <label for="confirmPassword">تأكيد كلمة المرور الجديدة</label>
+    <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="اكتبها مرة أخرى">
+  </div>
+  <p class="switch" id="forgotRow"><a href="#" id="forgot">نسيت كلمة المرور؟</a></p>
   <button id="submit" type="button">دخول</button>
   <div id="msg" class="msg"></div>
   <p class="switch"><a href="#" id="switch">إنشاء حساب جديد</a></p>
@@ -340,17 +347,24 @@ header:after{width:220px!important;height:220px!important;background:radial-grad
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbyexfgoVYTr-Lpuo5X9xWq69GJAxdRiOiRo2na0CgJKmhsxH_2w4oMc2dXqSG06MARw/exec';
 var ADMIN_URL='master.html';
-var mode='login';
+var resetToken=new URLSearchParams(window.location.search).get('reset')||'';
+var mode=resetToken?'reset':'login';
 function $(id){return document.getElementById(id);}
 function showMsg(text,ok){var m=$('msg');m.textContent=text;m.className='msg '+(ok?'ok':'err');}
 function render(){
-  var reg=mode==='register';
-  $('title').textContent=reg?'إنشاء حساب':'تسجيل الدخول';
+  var reg=mode==='register',forgot=mode==='forgot',reset=mode==='reset';
+  $('title').textContent=reg?'إنشاء حساب':forgot?'استعادة كلمة المرور':reset?'تعيين كلمة مرور جديدة':'تسجيل الدخول';
   $('nameRow').style.display=reg?'block':'none';
-  $('submit').textContent=reg?'إنشاء الحساب':'دخول';
-  $('switch').textContent=reg?'عندي حساب، تسجيل الدخول':'إنشاء حساب جديد';
+  $('passwordRow').style.display=forgot?'none':'block';
+  $('confirmRow').style.display=reset?'block':'none';
+  $('forgotRow').style.display=mode==='login'?'block':'none';
+  $('passwordLabel').textContent=reset?'كلمة المرور الجديدة (10 أحرف على الأقل)':'كلمة المرور';
+  $('password').autocomplete=(reg||reset)?'new-password':'current-password';
+  $('submit').textContent=reg?'إنشاء الحساب':forgot?'إرسال رابط الاستعادة':reset?'تعيين كلمة المرور':'دخول';
+  $('switch').textContent=(forgot||reset)?'العودة لتسجيل الدخول':reg?'عندي حساب، تسجيل الدخول':'إنشاء حساب جديد';
 }
-$('switch').addEventListener('click',function(e){e.preventDefault();mode=mode==='login'?'register':'login';render();});
+$('switch').addEventListener('click',function(e){e.preventDefault();mode=(mode==='forgot'||mode==='reset')?'login':mode==='login'?'register':'login';render();});
+$('forgot').addEventListener('click',function(e){e.preventDefault();mode='forgot';render();});
 function jsonp(params,onSuccess,onFailure){
   var cb='cb'+Math.random().toString(36).slice(2),script=document.createElement('script'),done=false;
   window[cb]=function(data){done=true;cleanup();if(data&&data.error)onFailure(new Error(data.error));else onSuccess(data);};
@@ -377,6 +391,26 @@ async function sha256(text){
 }
 $('submit').addEventListener('click',async function(){
   var name=$('name').value.trim(),email=$('email').value.trim().toLowerCase(),password=$('password').value;
+  if(mode==='forgot'){
+    if(!email){showMsg('أدخل بريدك الإلكتروني.');return;}
+    $('submit').disabled=true;showMsg('جاري إرسال رابط الاستعادة…',true);
+    jsonp({action:'requestPasswordReset',email:email},function(r){$('submit').disabled=false;showMsg(r.message||'إذا كان هذا البريد مسجلاً، فستصلك رسالة الاستعادة.',true);},function(err){$('submit').disabled=false;showMsg(err&&err.message?err.message:'تعذّر إرسال رابط الاستعادة.');});
+    return;
+  }
+  if(mode==='reset'){
+    if(!email||password.length<10){showMsg('أدخل بريدك وكلمة مرور جديدة من 10 أحرف على الأقل.');return;}
+    if(password!==$('confirmPassword').value){showMsg('تأكيد كلمة المرور غير مطابق.');return;}
+    $('submit').disabled=true;showMsg('جاري تعيين كلمة المرور…',true);
+    try{
+      var resetHash=await sha256(email+':'+password);
+      jsonp({action:'resetPassword',email:email,token:resetToken,passwordHash:resetHash},function(r){
+        $('submit').disabled=false;try{localStorage.removeItem('altamayuz-user');}catch(e){}
+        showMsg(r.message||'تم تعيين كلمة المرور الجديدة. سجل دخولك الآن.',true);
+        mode='login';resetToken='';history.replaceState(null,'','login.html');render();
+      },function(err){$('submit').disabled=false;showMsg(err&&err.message?err.message:'رابط الاستعادة غير صالح أو منتهي الصلاحية.');});
+    }catch(e){$('submit').disabled=false;showMsg('تعذّر تعيين كلمة المرور. جرّب تاني.');}
+    return;
+  }
   if(mode==='register'&&!name){showMsg('أدخل الاسم.');return;}
   if(!email||password.length<6||(mode==='register'&&password.length<10)){showMsg(mode==='register'?'أدخل البريد وكلمة مرور جديدة من 10 أحرف على الأقل.':'أدخل البريد وكلمة المرور.');return;}
   $('submit').disabled=true;showMsg('جاري التنفيذ…',true);
