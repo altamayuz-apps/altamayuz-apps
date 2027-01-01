@@ -329,8 +329,8 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
     <input id="architectures" maxlength="160" placeholder="مثال: arm64-v8a, armeabi-v7a">
     <label for="requirements">متطلبات التشغيل (اختيارية)</label>
     <textarea id="requirements" rows="3" maxlength="500" placeholder="مثال: ذاكرة 2GB، مساحة فارغة 100MB، اتصال إنترنت للتفعيل"></textarea>
-    <label for="apk" id="fileLabel">ملف APK من جهازك * (حتى 25 ميغابايت)</label>
-    <input id="apk" type="file" accept=".apk,application/vnd.android.package-archive">
+    <label for="apk" id="fileLabel">ملف العمل من جهازك * (كل أنواع الملفات، حتى 25 ميغابايت)</label>
+    <input id="apk" type="file">
     <label for="icon" id="iconLabel">الأيقونة (اختيارية، حتى 2 ميغابايت)</label>
     <input id="icon" type="file" accept="image/png,image/jpeg,image/webp">
     <button class="download" id="submit" type="button">رفع العمل</button>
@@ -432,7 +432,7 @@ function parseCheck(a){
 function checkKindLabel(kind){
   var k=String(kind||'').trim().toLowerCase();
   var map={apk:'فحص بنيوي لحزمة APK',pdf:'فحص بنيوي لملف PDF',wallpaper:'فحص بنيوي لصورة الخلفية',
-    image:'فحص بنيوي للصورة',theme:'فحص بنيوي لملف ZIP (ثيم)',zip:'فحص بنيوي لملف ZIP'};
+    image:'فحص بنيوي للصورة',theme:'فحص بنيوي لملف ZIP (ثيم)',zip:'فحص بنيوي لملف ZIP',file:'فحص حجم وبصمة الملف'};
   if(map[k])return map[k];
   return k?String(kind):'';
 }
@@ -570,8 +570,8 @@ function maxFile(){return isWallpaper()?MAX_WALLPAPER:isTheme()?MAX_THEME:isBook
 function renderType(){
   $('nameLabel').textContent='اسم '+typeLabel()+' *';
   $('aiCatRow').style.display=isAi()?'block':'none';
-  $('fileLabel').textContent=isAi()?'ملف أداة الذكاء الاصطناعي APK/ZIP/PDF/صورة من جهازك * (حتى 25 ميغابايت، الصور 10)':isWallpaper()?'صورة الخلفية JPG/PNG/WEBP من جهازك * (حتى 10 ميغابايت)':isTheme()?'ملف الثيم ZIP من جهازك * (حتى 25 ميغابايت)':isBook()?'ملف الكتاب PDF من جهازك * (حتى 25 ميغابايت)':'ملف APK من جهازك * (حتى 25 ميغابايت)';
-  $('apk').accept=isAi()?'.apk,.zip,.pdf,.jpg,.jpeg,.png,.webp':isWallpaper()?'.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp':isTheme()?'.zip,application/zip':isBook()?'.pdf,application/pdf':'.apk,application/vnd.android.package-archive';
+  $('fileLabel').textContent='ملف '+typeLabel()+' من جهازك * (كل أنواع الملفات، حتى '+(isWallpaper()?10:25)+' ميغابايت)';
+  $('apk').removeAttribute('accept');
   $('iconLabel').textContent=isBook()?'غلاف الكتاب (اختياري، حتى 2 ميغابايت)':isTheme()?'صورة معاينة الثيم (اختيارية، حتى 2 ميغابايت)':isWallpaper()?'صورة معاينة مصغرة (اختيارية، حتى 2 ميغابايت)':'الأيقونة (اختيارية، حتى 2 ميغابايت)';
   $('submit').textContent='رفع '+typeLabel();
 }
@@ -589,11 +589,6 @@ $('submit').addEventListener('click',async function(){
   var apkFile=$('apk').files[0], iconFile=$('icon').files[0];
   if(!name){showMsg('اكتب اسم '+typeLabel()+'.');return;}
   if(!$('appId').value&&!apkFile){showMsg('اختر ملف '+typeLabel()+' من جهازك.');return;}
-  if(apkFile&&isBook()&&!/\.pdf$/i.test(apkFile.name)){showMsg('ملف الكتاب لازم يكون PDF.');return;}
-  if(apkFile&&isWallpaper()&&!/\.(jpe?g|png|webp)$/i.test(apkFile.name)){showMsg('الخلفية لازم تكون صورة JPG أو PNG أو WEBP.');return;}
-  if(apkFile&&isTheme()&&!/\.zip$/i.test(apkFile.name)){showMsg('ملف الثيم لازم يكون ZIP.');return;}
-  if(apkFile&&isAi()&&!/\.(apk|zip|pdf|jpe?g|png|webp)$/i.test(apkFile.name)){showMsg('ملف أداة الذكاء الاصطناعي لازم يكون APK أو ZIP أو PDF أو صورة.');return;}
-  if(apkFile&&!isBook()&&!isWallpaper()&&!isTheme()&&!isAi()&&!/\.apk$/i.test(apkFile.name)){showMsg('الملف لازم يكون APK.');return;}
   if(apkFile&&apkFile.size>maxFile()){showMsg('الملف أكبر من الحد المسموح ('+Math.round(maxFile()/1024/1024)+' ميغابايت). صغّرو أو تواصل مع صاحب المتجر.');return;}
   if(iconFile&&iconFile.size>MAX_ICON){showMsg('الأيقونة أكبر من 2 ميغابايت.');return;}
   $('submit').disabled=true;showMsg('جاري رفع '+typeLabel()+'… ما تقفل الصفحة.',true);
@@ -606,7 +601,7 @@ $('submit').addEventListener('click',async function(){
       minAndroid:$('minAndroid').value.trim(),architectures:$('architectures').value.trim(),
       requirements:$('requirements').value.trim()
     };
-    if(apkFile){payload.fileBase64=await fileToBase64(apkFile);payload.fileName=apkFile.name;}
+    if(apkFile){payload.fileBase64=await fileToBase64(apkFile);payload.fileName=apkFile.name;payload.fileMime=apkFile.type||'application/octet-stream';}
     if(iconFile){payload.iconBase64=await fileToBase64(iconFile);payload.iconName=iconFile.name;payload.iconMime=iconFile.type;}
     await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
     showMsg('وصل طلب الرفع. جاري التأكد…',true);
