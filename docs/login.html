@@ -318,7 +318,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(212,175,55,.35)!i
 header:after{width:220px!important;height:220px!important;background:radial-gradient(circle,rgba(212,175,55,.32),transparent 70%)!important;left:-80px!important;top:-110px!important}
 #submit{background:#102a56!important;color:#fff!important}.switch a,.back a{color:#b58a12!important}
 /*/PRO-DESIGN-20270101*/
-</style>
+.password-wrap{position:relative}.password-wrap input{padding-left:58px!important}.eye-btn{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;border-radius:12px;background:transparent;font-size:24px;cursor:pointer;z-index:2}.eye-btn:active{background:rgba(212,175,55,.25)}</style>
 
 <!--ADV-DESIGN-HEAD--><script>try{var __p=localStorage.getItem('altamayuz-palette');if(__p&&__p!=='emerald')document.documentElement.setAttribute('data-palette',__p);}catch(e){}</script><!--/ADV-DESIGN-HEAD-->
 </head>
@@ -335,11 +335,11 @@ header:after{width:220px!important;height:220px!important;background:radial-grad
   <input id="email" type="email" autocomplete="email" placeholder="example@mail.com">
   <div id="passwordRow">
   <label for="password" id="passwordLabel">كلمة المرور</label>
-  <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+  <div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"><button type="button" class="eye-btn" data-eye="password" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">👁️</button></div>
   </div>
   <div id="confirmRow" style="display:none">
     <label for="confirmPassword">تأكيد كلمة المرور الجديدة</label>
-    <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="اكتبها مرة أخرى">
+    <div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="اكتبها مرة أخرى"><button type="button" class="eye-btn" data-eye="confirmPassword" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">👁️</button></div>
   </div>
   <p class="switch" id="forgotRow"><a href="#" id="forgot">نسيت كلمة المرور؟</a></p>
   <button id="submit" type="button">دخول</button>
@@ -432,6 +432,7 @@ $('submit').addEventListener('click',async function(){
 
 
 
+document.querySelectorAll('[data-eye]').forEach(function(btn){btn.addEventListener('click',function(){var input=$(btn.getAttribute('data-eye'));var show=input.type==='password';input.type=show?'text':'password';btn.textContent=show?'🙈':'👁️';btn.setAttribute('aria-label',show?'إخفاء كلمة المرور':'إظهار كلمة المرور');btn.title=show?'إخفاء كلمة المرور':'إظهار كلمة المرور';input.focus();});});
 render();
 </script>
 
